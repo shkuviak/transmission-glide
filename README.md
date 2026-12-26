@@ -7,6 +7,7 @@ Easy to read and fast to use, even with thousands of torrents.
 
 ![Transmission 4.0.5](https://img.shields.io/badge/Transmission-4.0.5-c1272d)
 ![Svelte 5](https://img.shields.io/badge/Svelte-5-ff3e00?logo=svelte&logoColor=white)
+[![License: GPL v3 or later](https://img.shields.io/badge/License-GPL_v3+-blue)](LICENSE)
 ![TypeScript](https://img.shields.io/badge/TypeScript-6-3178c6?logo=typescript&logoColor=white)
 
 [Features](#features) · [Get started](#get-started) · [Shortcuts](#keyboard-shortcuts) · [Development](#development)
@@ -111,6 +112,10 @@ Built with [Svelte](https://svelte.dev), [SvelteKit](https://svelte.dev/docs/kit
 - [Design](docs/design.md): what the app does and how it should behave
 - [Glossary](GLOSSARY.md): the words used in the code
 - [Decisions](docs/adr/): why it is built this way
+
+## License
+
+Transmission Glide is free software under the [GNU General Public License](LICENSE), version 3 or later. You may use, change and share it; if you distribute a changed version, its source has to stay available under the same license.
 
 ---
 
