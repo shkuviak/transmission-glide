@@ -213,6 +213,17 @@ test('changes only the limits the user touched', async ({ page, daemon }) => {
 	expect(await daemon.fieldsOf(b, ...fields)).toEqual({ ...expected, bandwidthPriority: 0 });
 });
 
+test('copies the folder from the overview', async ({ page, daemon, context, browserName }) => {
+	if (browserName === 'chromium') await context.grantPermissions(['clipboard-write']);
+	await daemon.addTorrent('a.iso', { 'download-dir': '/downloads/some folder' });
+	await page.locator('[data-torrent-row]').getByText('a.iso').click();
+	await pane(page).getByRole('button', { name: 'Copy folder path' }).click();
+	await expect(page.getByText('Copied the folder path')).toBeVisible();
+	const search = page.getByRole('textbox', { name: 'Search torrents' });
+	await search.press('ControlOrMeta+v');
+	await expect(search).toHaveValue('/downloads/some folder');
+});
+
 for (const isSecure of [true, false]) {
 	const address = isSecure ? 'a secure' : 'an insecure';
 	test(`copies a magnet link on ${address} address`, async ({

@@ -150,6 +150,18 @@ describe('details commands', () => {
 		await registry.run('torrent.copyMagnet');
 		expect(context.clipboard.copy).toHaveBeenCalledWith('magnet:?a');
 	});
+
+	it('copies each folder once', async () => {
+		const { context, registry } = await setup();
+		const folders = { a: '/films', b: '/films', c: '/audio' };
+		context.torrents.apply({
+			kind: 'full',
+			torrents: Object.entries(folders).map(([id, folder]) => aTorrent({ id, name: id, folder }))
+		});
+		context.selection.selectAll();
+		await registry.run('torrent.copyFolder');
+		expect(context.clipboard.copy).toHaveBeenCalledWith('/films\n/audio');
+	});
 });
 
 describe('away from the list', () => {

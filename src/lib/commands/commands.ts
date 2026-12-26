@@ -127,6 +127,18 @@ export const commands = {
 			notices.info(links.length === 1 ? 'Copied the magnet link' : `Copied ${links.length} links`);
 		}
 	},
+	'torrent.copyFolder': {
+		title: 'Copy folder path',
+		scope: 'torrent',
+		isEnabled: ({ selection }) => selection.targets.length > 0,
+		async run({ clipboard, notices, selection: { targets } }) {
+			const folders = [...new Set(targets.map((torrent) => torrent.folder))];
+			await clipboard.copy(folders.join('\n'));
+			notices.info(
+				folders.length === 1 ? 'Copied the folder path' : `Copied ${folders.length} folder paths`
+			);
+		}
+	},
 	'torrent.remove': {
 		title: 'Remove',
 		shortcuts: ['#', 'Delete'],

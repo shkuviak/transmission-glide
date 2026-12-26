@@ -57,7 +57,7 @@
 		<FactList
 			title="Torrent"
 			facts={[
-				['Folder', torrent.folder],
+				['Folder', torrent.folder, 'torrent.copyFolder'],
 				['Queue position', String(torrent.queuePosition + 1)],
 				['Size', facts.totalSize === torrent.wantedSize ? null : formatSize(facts.totalSize)],
 				['Added', formatDate(torrent.addedAt)],
