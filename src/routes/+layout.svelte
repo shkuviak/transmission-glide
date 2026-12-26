@@ -1,0 +1,35 @@
+<script lang="ts">
+	import { onMount } from 'svelte';
+	import '../app.css';
+	import favicon from '#lib/assets/favicon.svg';
+	import { browserStorage, createApp, rpcUrlFor, setApp } from '#lib/ui/app.ts';
+	import { belongsToControl } from '#lib/ui/keyboard.ts';
+	import type { LayoutProps } from './$types';
+
+	let { children }: LayoutProps = $props();
+
+	const app = setApp(createApp(rpcUrlFor(location.pathname), browserStorage()));
+
+	onMount(() => app.connection.start());
+
+	$effect(() => {
+		const { theme } = app.preferences;
+		if (theme === 'system') delete document.documentElement.dataset.theme;
+		else document.documentElement.dataset.theme = theme;
+	});
+
+	function handleKeydown(event: KeyboardEvent) {
+		if (event.defaultPrevented || belongsToControl(event)) return;
+		if (app.commands.runShortcut(event)) event.preventDefault();
+	}
+</script>
+
+<svelte:head>
+	<link rel="icon" href={favicon} />
+</svelte:head>
+<svelte:window onkeydown={handleKeydown} />
+<svelte:document
+	onvisibilitychange={() => app.connection.setVisible(document.visibilityState === 'visible')}
+/>
+
+{@render children()}

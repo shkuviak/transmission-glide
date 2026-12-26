@@ -1,0 +1,73 @@
+import { createHash, randomBytes } from 'node:crypto';
+
+/** The disposable containers from compose.yaml. Tests must never talk to anything else. */
+export const DAEMON_URLS = {
+	local: 'http://127.0.0.1:19091',
+	served: 'http://127.0.0.1:19092'
+} as const;
+
+/** Prepares and inspects a daemon behind the app's back. */
+export class TestDaemon {
+	readonly #url: string;
+	#sessionId = '';
+
+	constructor(url: string) {
+		this.#url = url;
+	}
+
+	async rpc(method: string, args: Record<string, unknown> = {}): Promise<Record<string, unknown>> {
+		let response = await this.#post(method, args);
+		if (response.status === 409) {
+			this.#sessionId = response.headers.get('X-Transmission-Session-Id') ?? '';
+			response = await this.#post(method, args);
+		}
+		const body = await response.json();
+		if (body.result !== 'success') throw new Error(`${method}: ${body.result}`);
+		return body.arguments;
+	}
+
+	async removeAllTorrents(): Promise<void> {
+		const { torrents } = await this.rpc('torrent-get', { fields: ['hashString'] });
+		const ids = (torrents as { hashString: string }[]).map((torrent) => torrent.hashString);
+		if (ids.length > 0) await this.rpc('torrent-remove', { ids, 'delete-local-data': true });
+	}
+
+	/** Adds a stopped torrent whose data exists nowhere, so it never transfers anything. */
+	async addTorrent(name: string, size = 5_000_000): Promise<string> {
+		const metainfo = createMetainfo(name, size);
+		const result = await this.rpc('torrent-add', { metainfo, paused: true });
+		return (result['torrent-added'] as { hashString: string }).hashString;
+	}
+
+	/** The wire's status number: 0 is stopped, 4 is downloading. */
+	async statusOf(id: string): Promise<number | undefined> {
+		const { torrents } = await this.rpc('torrent-get', { ids: [id], fields: ['status'] });
+		return (torrents as { status: number }[])[0]?.status;
+	}
+
+	#post(method: string, args: Record<string, unknown>): Promise<Response> {
+		return fetch(`${this.#url}/transmission/rpc`, {
+			method: 'POST',
+			headers: { 'X-Transmission-Session-Id': this.#sessionId },
+			body: JSON.stringify({ method, arguments: args })
+		});
+	}
+}
+
+function createMetainfo(name: string, size: number): string {
+	const pieceLength = 1 << 20;
+	const pieces = Buffer.concat(
+		Array.from({ length: Math.ceil(size / pieceLength) }, () =>
+			createHash('sha1').update(randomBytes(8)).digest()
+		)
+	);
+	const text = (value: string) => `${Buffer.byteLength(value)}:${value}`;
+	return Buffer.concat([
+		Buffer.from(
+			`d8:announce${text('http://127.0.0.1:1/announce')}4:infod6:lengthi${size}e` +
+				`4:name${text(name)}12:piece lengthi${pieceLength}e6:pieces${pieces.length}:`
+		),
+		pieces,
+		Buffer.from('7:privatei1eee')
+	]).toString('base64');
+}

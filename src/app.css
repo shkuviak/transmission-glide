@@ -1,0 +1,85 @@
+@import 'tailwindcss';
+
+@custom-variant dark {
+	@media (prefers-color-scheme: dark) {
+		&:where(:root:not([data-theme='light']) *) {
+			@slot;
+		}
+	}
+	&:where([data-theme='dark'] *) {
+		@slot;
+	}
+}
+
+/* Each color is a light and dark pair; `color-scheme` picks one. */
+:root {
+	color-scheme: light dark;
+	--radius: 0.75rem;
+	--background: light-dark(#f7f7fb, #141417);
+	--foreground: light-dark(#111114, #f4f4f7);
+	--card: light-dark(#ffffff, #1c1c1f);
+	--popover: light-dark(#ffffff, #28282c);
+	--muted: light-dark(#ededf0, #303035);
+	--muted-foreground: light-dark(#5d5d66, #a6a6b0);
+	--accent: light-dark(#e2e2e8, #3a3a40);
+	--border: light-dark(#d9d9de, #38383d);
+	--track: light-dark(#dcdce2, #44444b);
+	--sidebar: light-dark(#ededf3, #1a1a1d);
+	--primary: light-dark(#0062cf, #4aa3ff);
+	--primary-foreground: light-dark(#ffffff, #04111f);
+	--ring: light-dark(#0062cf, #4aa3ff);
+	--success: light-dark(#1a7533, #3fd267);
+	--warning: light-dark(#a35200, #ffa63d);
+	--warning-foreground: light-dark(#ffffff, #241300);
+	--destructive: light-dark(#c4221a, #ff7c73);
+	--destructive-foreground: light-dark(#ffffff, #2b0300);
+}
+:root[data-theme='light'] {
+	color-scheme: light;
+}
+:root[data-theme='dark'] {
+	color-scheme: dark;
+}
+
+@theme inline {
+	--font-sans:
+		-apple-system, BlinkMacSystemFont, 'SF Pro Text', Inter, system-ui, 'Segoe UI', sans-serif;
+	--radius-md: calc(var(--radius) - 2px);
+	--radius-lg: var(--radius);
+	--color-background: var(--background);
+	--color-foreground: var(--foreground);
+	--color-card: var(--card);
+	--color-card-foreground: var(--foreground);
+	--color-popover: var(--popover);
+	--color-popover-foreground: var(--foreground);
+	--color-muted: var(--muted);
+	--color-muted-foreground: var(--muted-foreground);
+	--color-accent: var(--accent);
+	--color-accent-foreground: var(--foreground);
+	--color-secondary: var(--muted);
+	--color-secondary-foreground: var(--foreground);
+	--color-border: var(--border);
+	--color-input: var(--border);
+	--color-track: var(--track);
+	--color-sidebar: var(--sidebar);
+	--color-primary: var(--primary);
+	--color-primary-foreground: var(--primary-foreground);
+	--color-ring: var(--ring);
+	--color-success: var(--success);
+	--color-warning: var(--warning);
+	--color-warning-foreground: var(--warning-foreground);
+	--color-destructive: var(--destructive);
+	--color-destructive-foreground: var(--destructive-foreground);
+}
+
+@layer base {
+	* {
+		border-color: var(--border);
+	}
+	body {
+		background: var(--background);
+		color: var(--foreground);
+		font-size: 0.9375rem;
+		-webkit-font-smoothing: antialiased;
+	}
+}
