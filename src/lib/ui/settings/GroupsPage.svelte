@@ -23,7 +23,7 @@
 
 {#if groups && groups.length > 0}
 	<SettingsGroup
-		note="Put torrents in a group with “Limits and priority”. Transmission 4.0 has no way to remove a group."
+		note="Put torrents in a group with “Limits and priority”. Transmission has no way to remove a group."
 	>
 		{#each groups as group (group.name)}
 			<button

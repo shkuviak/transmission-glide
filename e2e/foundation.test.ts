@@ -1,9 +1,13 @@
 import { expect, test } from './fixtures';
 
-test('shows the daemon and follows torrents as they come and go', async ({ page, daemon }) => {
+test('shows the daemon and follows torrents as they come and go', async ({
+	page,
+	daemon,
+	servedBy
+}) => {
 	await expect(page.getByText('The daemon has no torrents yet.')).toBeVisible();
 	const status = page.getByRole('region', { name: 'Daemon' });
-	await expect(status).toContainText('4.0.5');
+	await expect(status).toContainText(servedBy === 'old' ? '4.0.5' : '4.1.5');
 	await expect(status).toContainText('Free space');
 
 	const id = await daemon.addTorrent('debian.iso');

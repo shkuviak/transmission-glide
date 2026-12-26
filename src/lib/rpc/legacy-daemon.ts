@@ -41,7 +41,7 @@ const FULL_SYNC_INTERVAL_MS = 5 * 60_000;
 /** For requests that make the Daemon download something before it answers. */
 const DOWNLOAD_TIMEOUT_MS = 120_000;
 
-/** Speaks the protocol of Transmission 4.0.x, which 4.1 deprecates (docs/adr/0002). */
+/** Speaks the protocol of Transmission 4.0, which 4.1 still accepts (docs/adr/0002). */
 export function createLegacyDaemon(transport: Transport, now: () => number = Date.now): Daemon {
 	/** Removals are reported by numeric id only, and those are reassigned when the Daemon restarts. */
 	let hashes = new Map<number, TorrentId>();

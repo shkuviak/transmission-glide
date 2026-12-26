@@ -28,7 +28,7 @@ Chosen from three prototypes: **A, three panes**, plus two ideas from B.
 - **Adding**: one sheet for several files, magnets and URLs, also by drop or paste anywhere. Folder with recents and free space, labels, priority, start immediately. Files can be chosen before adding a `.torrent`. Duplicates are reported, not errors.
 - **Optimistic updates** for start, stop, priorities and labels, rolled back with a toast on failure. Never for Remove, Delete with files, moves or renames.
 - **Editing several Torrents**: labels and options that differ are shown as such, and stay different unless changed.
-- **Settings**: everything the API can change, saved immediately with undo, except remote access and Daemon shutdown. A page of its own, where shortcuts never reach the hidden Torrents. 4.0.5 cannot rename or remove bandwidth groups.
+- **Settings**: everything the API can change, saved immediately with undo, except remote access and Daemon shutdown. A page of its own, where shortcuts never reach the hidden Torrents. Transmission cannot rename or remove bandwidth groups.
 - **Preferences** (theme, density, sort, width of the details, messages, recent folders) stay in the browser.
 - **Polling**: every 2 seconds while visible, slower when hidden, delta updates with periodic full refreshes. If the Daemon disappears, keep the last data dimmed under a "Reconnecting" banner with Commands disabled.
 - **Scale**: smooth at 2,000 Torrents, usable at 10,000. Long lists of Torrents and files only draw what is in view.
@@ -37,7 +37,7 @@ Chosen from three prototypes: **A, three panes**, plus two ideas from B.
 
 ## Quality
 
-Unit tests for `domain`, `rpc`, `state` and `commands`; Playwright end-to-end tests and accessibility checks against a disposable 4.0.5 container, **never a real Daemon**. One local command runs everything.
+Unit tests for `domain`, `rpc`, `state` and `commands`; Playwright end-to-end tests and accessibility checks against disposable 4.1.5 and 4.0.5 containers, **never a real Daemon**. One local command runs everything.
 
 ## Stages
 

@@ -1,7 +1,7 @@
 # Disposable daemons for the end-to-end tests. Everything they store is lost when they stop.
 name: transmission-glide-e2e
 x-daemon: &daemon
-  image: linuxserver/transmission:4.0.5
+  image: linuxserver/transmission:4.1.5
   # Skips the image's own setup, which takes several seconds.
   entrypoint:
     [
@@ -21,6 +21,9 @@ x-daemon: &daemon
   tmpfs:
     - /config
     - /downloads
+x-old-daemon: &old-daemon
+  <<: *daemon
+  image: linuxserver/transmission:4.0.5
 # The ports are listed in test-daemon.ts.
 services:
   local:
@@ -50,3 +53,27 @@ services:
   served-7:
     <<: *daemon
     ports: ['127.0.0.1:19098:9091']
+  old-0:
+    <<: *old-daemon
+    ports: ['127.0.0.1:19101:9091']
+  old-1:
+    <<: *old-daemon
+    ports: ['127.0.0.1:19102:9091']
+  old-2:
+    <<: *old-daemon
+    ports: ['127.0.0.1:19103:9091']
+  old-3:
+    <<: *old-daemon
+    ports: ['127.0.0.1:19104:9091']
+  old-4:
+    <<: *old-daemon
+    ports: ['127.0.0.1:19105:9091']
+  old-5:
+    <<: *old-daemon
+    ports: ['127.0.0.1:19106:9091']
+  old-6:
+    <<: *old-daemon
+    ports: ['127.0.0.1:19107:9091']
+  old-7:
+    <<: *old-daemon
+    ports: ['127.0.0.1:19108:9091']

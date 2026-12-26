@@ -13,8 +13,11 @@ export default async function startDaemons(): Promise<() => void> {
 	compose('up', '--detach', '--force-recreate');
 	// A copy, so that rebuilding during a test run does not pull the app from under the tests.
 	const build = fileURLToPath(new URL('../build/.', import.meta.url));
-	for (const index of SERVED_DAEMON_URLS.keys()) compose('cp', build, `served-${index}:/web`);
-	await Promise.all([LOCAL_DAEMON_URL, ...SERVED_DAEMON_URLS].map(waitUntilReady));
+	for (const [name, urls] of Object.entries(SERVED_DAEMON_URLS)) {
+		for (const index of urls.keys()) compose('cp', build, `${name}-${index}:/web`);
+	}
+	const urls = [LOCAL_DAEMON_URL, ...Object.values(SERVED_DAEMON_URLS).flat()];
+	await Promise.all(urls.map(waitUntilReady));
 	return () => compose('down', '--volumes');
 }
 

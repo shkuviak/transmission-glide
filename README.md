@@ -5,7 +5,7 @@
 **A clean, polished web UI for the Transmission BitTorrent client.**<br />
 Easy to read and fast to use, even with thousands of torrents.
 
-![Transmission 4.0.5](https://img.shields.io/badge/Transmission-4.0.5-c1272d)
+![Transmission 4.0.5 to 4.1.5](https://img.shields.io/badge/Transmission-4.0.5_to_4.1.5-c1272d)
 ![Svelte 5](https://img.shields.io/badge/Svelte-5-ff3e00?logo=svelte&logoColor=white)
 [![License: GPL v3 or later](https://img.shields.io/badge/License-GPL_v3+-blue)](LICENSE)
 ![TypeScript](https://img.shields.io/badge/TypeScript-6-3178c6?logo=typescript&logoColor=white)
@@ -40,7 +40,10 @@ Transmission's own web interface does the job, but it is hard to read and slow t
 
 ## Get started
 
-You need [Node.js](https://nodejs.org) (developed with version 26), [pnpm](https://pnpm.io) and a Transmission 4.0.5 daemon. Other versions of Transmission are untested.
+You need [Node.js](https://nodejs.org) (developed with version 26), [pnpm](https://pnpm.io) and a Transmission daemon. The tests cover 4.1.5 and 4.0.5.
+
+> [!WARNING]
+> Use Transmission 4.1.5 or later, and set a password. Versions 4.0.0 to 4.1.2 let any website you visit control a daemon that has no password ([CVE-2026-116748](https://www.vulncheck.com/advisories/transmission-4.0.0-before-4.1.3-permissive-cors-leaks-rpc-anti-csrf-token)).
 
 ### Try it from your computer
 
@@ -66,7 +69,7 @@ With Docker, for example:
 ```yaml
 services:
   transmission:
-    image: linuxserver/transmission:4.0.5
+    image: linuxserver/transmission:4.1.5
     environment:
       TRANSMISSION_WEB_HOME: /web
     volumes:

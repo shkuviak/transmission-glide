@@ -1,18 +1,22 @@
 import { test as base } from '@playwright/test';
-import { LOCAL_DAEMON_URL, SERVED_DAEMON_URLS, TestDaemon } from './test-daemon';
+import { LOCAL_DAEMON_URL, SERVED_DAEMON_URLS, TestDaemon, type ServedBy } from './test-daemon';
 
 export { expect } from '@playwright/test';
 
 export interface ProjectOptions {
 	/** Address of a local web server, or empty when the daemon itself serves the app. */
 	localServer: string;
+	/** Which daemons serve the app otherwise. */
+	servedBy: ServedBy;
 }
 
 /** Gives each test an empty daemon, and opens the app that is connected to it. */
 export const test = base.extend<ProjectOptions & { daemonUrl: string; daemon: TestDaemon }>({
 	localServer: ['', { option: true }],
-	daemonUrl: async ({ localServer }, use, { parallelIndex }) => {
-		await use(localServer ? LOCAL_DAEMON_URL : (SERVED_DAEMON_URLS[parallelIndex] as string));
+	servedBy: ['served', { option: true }],
+	daemonUrl: async ({ localServer, servedBy }, use, { parallelIndex }) => {
+		const served = SERVED_DAEMON_URLS[servedBy][parallelIndex] as string;
+		await use(localServer ? LOCAL_DAEMON_URL : served);
 	},
 	baseURL: async ({ localServer, daemonUrl }, use) => {
 		await use(localServer || `${daemonUrl}/transmission/web/`);
