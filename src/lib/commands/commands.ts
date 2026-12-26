@@ -269,7 +269,10 @@ export const commands = {
 		run({ preferences, notices }) {
 			const next = { system: 'light', light: 'dark', dark: 'system' } as const;
 			preferences.theme = next[preferences.theme];
-			notices.info(`Theme: ${preferences.theme}`);
+			const { theme } = preferences;
+			notices.info(`Theme: ${theme === 'system' ? 'auto, like the system' : theme}`, {
+				topic: 'theme'
+			});
 		}
 	},
 	'help.open': {

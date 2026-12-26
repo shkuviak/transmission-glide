@@ -7,14 +7,18 @@
 	import Folder from '@lucide/svelte/icons/folder';
 	import Globe from '@lucide/svelte/icons/globe';
 	import List from '@lucide/svelte/icons/list';
+	import Moon from '@lucide/svelte/icons/moon';
 	import Pause from '@lucide/svelte/icons/pause';
 	import Settings from '@lucide/svelte/icons/settings';
+	import Sun from '@lucide/svelte/icons/sun';
+	import SunMoon from '@lucide/svelte/icons/sun-moon';
 	import Tag from '@lucide/svelte/icons/tag';
 	import TriangleAlert from '@lucide/svelte/icons/triangle-alert';
 	import Turtle from '@lucide/svelte/icons/turtle';
 	import Zap from '@lucide/svelte/icons/zap';
 	import type { Choice, StateFilter } from '../domain/filter';
 	import { formatSize } from '../domain/format';
+	import type { Theme } from '../state/preferences.svelte';
 	import { getApp } from './app';
 	import CommandButton from './CommandButton.svelte';
 	import { STATE_FILTER_NAMES } from './names';
@@ -22,7 +26,7 @@
 	import SpeedGraph from './SpeedGraph.svelte';
 
 	let { onchoose }: { onchoose: () => void } = $props();
-	const { daemonStatus, settings, speeds, view } = getApp();
+	const { daemonStatus, preferences, settings, speeds, view } = getApp();
 
 	const STATE_ICONS: Record<StateFilter, typeof List> = {
 		all: List,
@@ -35,6 +39,8 @@
 		stalled: Ellipsis,
 		error: TriangleAlert
 	};
+
+	const THEME_ICONS: Record<Theme, typeof List> = { system: SunMoon, light: Sun, dark: Moon };
 
 	const GROUPS = [
 		{ key: 'label', title: 'Labels', icon: Tag, choices: () => view.choices.labels },
@@ -103,7 +109,7 @@
 		{/if}
 	{/each}
 </nav>
-<section class="grid gap-2 border-t px-5 py-4 text-sm" aria-label="Daemon">
+<section class="grid grid-cols-1 gap-2 border-t px-5 py-4 text-sm" aria-label="Daemon">
 	<SpeedGraph
 		label="Download"
 		values={speeds.samples.map((sample) => sample.download)}
@@ -128,14 +134,15 @@
 			<span>{daemonStatus.version}</span>
 		</div>
 	{/if}
-	<div class="-mx-2 mt-1 flex gap-2">
+	<div class="-mx-2 mt-1 flex">
 		<CommandButton
 			command="settings.toggleSlowMode"
 			icon={Turtle}
 			label="Slow"
 			pressed={settings.value?.isSlow ?? false}
-			class={['flex-1', settings.value?.isSlow && 'bg-accent dark:bg-accent']}
+			class={['flex-1 px-1.5', settings.value?.isSlow && 'bg-accent dark:bg-accent']}
 		/>
-		<CommandButton command="settings.open" icon={Settings} label="Settings" class="flex-1" />
+		<CommandButton command="settings.open" icon={Settings} label="Settings" class="flex-1 px-1.5" />
+		<CommandButton command="theme.cycle" icon={THEME_ICONS[preferences.theme]} />
 	</div>
 </section>

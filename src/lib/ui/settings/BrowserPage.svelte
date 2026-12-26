@@ -10,7 +10,7 @@
 
 	const { notices, preferences } = getApp();
 	const THEMES: Record<Theme, string> = {
-		system: 'Same as the system',
+		system: 'Auto, like the system',
 		light: 'Light',
 		dark: 'Dark'
 	};

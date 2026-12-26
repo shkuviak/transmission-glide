@@ -42,6 +42,21 @@ test('keeps the list when the daemon disappears, and recovers', async ({ page, d
 	await expect(page.getByText('The daemon did not answer.')).toHaveCount(0);
 });
 
+test('changes the theme with the button', async ({ page }) => {
+	const theme = () => page.evaluate(() => document.documentElement.dataset.theme ?? 'auto');
+	const overflow = await page
+		.getByRole('region', { name: 'Daemon' })
+		.evaluate((region) => region.scrollWidth - region.clientWidth);
+	expect(overflow).toBe(0);
+	const seen = new Set<string>();
+	for (let i = 0; i < 3; i++) {
+		await page.getByRole('button', { name: 'Change theme' }).click();
+		seen.add(await theme());
+		await expect(page.getByText(`Theme: ${await theme()}`)).toBeVisible();
+	}
+	expect([...seen].sort()).toEqual(['auto', 'dark', 'light']);
+});
+
 test('remembers the theme and other preferences', async ({ page }) => {
 	const theme = () => page.evaluate(() => document.documentElement.dataset.theme);
 	await page.keyboard.press('d');
