@@ -16,7 +16,7 @@ Chosen from three prototypes (branch `prototype/main-screen`): **A, three panes*
 - Clicking a Torrent opens its details; `Esc` closes them. The pane starts open where there is room beside the list (1120 px).
 - Narrow screens: details overlay the list; on phones the sidebar slides in and details become a sheet.
 - The details can be resized by dragging or with the arrow keys. Long file names lose their middle, never their extension.
-- iOS-inspired in type, spacing, grouped lists and motion. Translucency only on the sidebar, toolbar and palette. Light and dark follow the system.
+- Clean and polished: readable type, generous spacing, grouped lists and subtle motion. Translucency only on the sidebar, toolbar and palette. Light and dark follow the system.
 
 ## Behaviour
 

@@ -14,7 +14,7 @@ export const browserNotifier: Notifier = {
 		if (!canNotify || document.visibilityState === 'visible') return false;
 		if (Notification.permission !== 'granted') return false;
 		try {
-			const notification = new Notification('Transmission', { body: message });
+			const notification = new Notification('Transmission Glide', { body: message });
 			notification.onclick = () => {
 				window.focus();
 				notification.close();

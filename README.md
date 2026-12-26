@@ -1,23 +1,117 @@
-# Transmission UI
+<div align="center">
 
-A modern web interface for a Transmission 4.0.5 daemon. See [docs/design.md](docs/design.md) for what it does and [GLOSSARY.md](GLOSSARY.md) for the terms used in the code.
+# Transmission Glide
 
-## Run it locally
+**A clean, polished web UI for the Transmission BitTorrent client.**<br />
+Easy to read and fast to use, even with thousands of torrents.
 
-Nothing changes on the daemon's machine; a local server forwards API calls to it.
+![Transmission 4.0.5](https://img.shields.io/badge/Transmission-4.0.5-c1272d)
+![Svelte 5](https://img.shields.io/badge/Svelte-5-ff3e00?logo=svelte&logoColor=white)
+![TypeScript](https://img.shields.io/badge/TypeScript-6-3178c6?logo=typescript&logoColor=white)
+
+[Features](#features) · [Get started](#get-started) · [Shortcuts](#keyboard-shortcuts) · [Development](#development)
+
+<picture>
+	<source media="(prefers-color-scheme: dark)" srcset="docs/images/dark.png" />
+	<img src="docs/images/light.png" alt="The torrent list, with filters on the left and the files of one torrent on the right" />
+</picture>
+
+</div>
+
+## Why
+
+Transmission's own web interface does the job, but it is hard to read and slow to work with. Transmission Glide replaces it. It is only a web page: your daemon, your torrents and your settings stay where they are.
+
+## Features
+
+- **Readable at a glance.** Progress, speed and time left on every row, and problems at the top.
+- **Quick to use.** Changes show at once, settings save themselves and can be undone, and nothing is deleted without asking.
+- **Fast with large collections.** Tested with 10,000 torrents, and with 20,000 files in one torrent.
+- **Easy to find things.** Search, sort, and filter by state, label, tracker or folder.
+- **Everything about a torrent.** Choose files and priorities, see peers, edit trackers and labels, rename, move and set limits, for one torrent or many.
+- **Easy to add.** Drop files, or paste magnet links and web addresses, anywhere on the page.
+- **All the settings.** Speed limits and schedules, queue, network, bandwidth groups and statistics.
+- **At home on a phone.** The same features, laid out for a small screen.
+- **Light and dark**, usable with the keyboard alone, and checked for accessibility.
+
+<div align="center">
+	<img src="docs/images/phone-list.png" width="270" alt="The torrent list on a phone" />
+	&nbsp;&nbsp;
+	<img src="docs/images/phone-details.png" width="270" alt="The files of a torrent on a phone" />
+</div>
+
+## Get started
+
+You need [Node.js](https://nodejs.org) (developed with version 26), [pnpm](https://pnpm.io) and a Transmission 4.0.5 daemon. Other versions of Transmission are untested.
+
+### Try it from your computer
+
+Nothing changes on the daemon's machine: a local server passes requests on to it.
 
 ```sh
 pnpm install
-cp .env.example .env   # then set DAEMON_URL
-pnpm start             # or `pnpm dev` while developing
+cp .env.example .env   # then set DAEMON_URL to your daemon's address
+pnpm start
 ```
 
-This controls your real torrents.
+Then open the address it prints. This controls your real torrents.
 
-## Let the daemon serve it
+### Replace the built-in web interface
 
-Run `pnpm build`, copy the contents of `build/` to the daemon's machine, point the daemon's `TRANSMISSION_WEB_HOME` environment variable at that folder and restart it.
+1. Run `pnpm install` and `pnpm build`.
+2. Copy the contents of `build/` to a folder on the daemon's machine.
+3. Set the daemon's `TRANSMISSION_WEB_HOME` environment variable to that folder.
+4. Restart the daemon and open its usual web address.
 
-## Test it
+With Docker, for example:
 
-`pnpm check` runs everything. The end-to-end tests need Docker and Google Chrome, and only ever use disposable containers. `pnpm test:browsers` repeats them in Firefox and WebKit, which it downloads first.
+```yaml
+services:
+  transmission:
+    image: linuxserver/transmission:4.0.5
+    environment:
+      TRANSMISSION_WEB_HOME: /web
+    volumes:
+      - ./transmission-glide:/web:ro
+      # …and the volumes you already have
+```
+
+To go back, remove the variable and restart.
+
+> [!NOTE]
+> Browsers allow system notifications and opening magnet links only over HTTPS or on `localhost`. Everything else works over plain HTTP.
+
+## Keyboard shortcuts
+
+Press `?` in the app for the full list.
+
+| Key                 | Action                                      |
+| ------------------- | ------------------------------------------- |
+| `Ctrl` / `Cmd`+`K`  | Find any torrent, action, filter or setting |
+| `/`                 | Search                                      |
+| `A`                 | Add torrents                                |
+| `J` `K` or `↓` `↑`  | Move through the list                       |
+| `X`                 | Select                                      |
+| `Space`             | Start or stop                               |
+| `Enter`             | Show or hide details                        |
+| `S`                 | Slow mode                                   |
+
+## Development
+
+```sh
+pnpm dev             # run with live reload, against the daemon in .env
+pnpm check           # types, lint, unit and end-to-end tests
+pnpm test:browsers   # end-to-end tests in Firefox and WebKit
+```
+
+The end-to-end tests need Docker and Google Chrome. They only ever use disposable daemons, never yours.
+
+Built with [Svelte](https://svelte.dev), [SvelteKit](https://svelte.dev/docs/kit), [shadcn-svelte](https://shadcn-svelte.com) and [Tailwind CSS](https://tailwindcss.com). To find your way around:
+
+- [Design](docs/design.md): what the app does and how it should behave
+- [Glossary](GLOSSARY.md): the words used in the code
+- [Decisions](docs/adr/): why it is built this way
+
+---
+
+Transmission Glide is an independent project, not affiliated with the [Transmission](https://transmissionbt.com) project.

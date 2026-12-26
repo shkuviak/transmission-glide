@@ -1,5 +1,6 @@
 {
-	"name": "transmission-ui",
+	"name": "transmission-glide",
+	"description": "A clean, polished web UI for the Transmission BitTorrent client. Easy to read and fast to use, even with thousands of torrents.",
 	"version": "0.1.0",
 	"private": true,
 	"type": "module",

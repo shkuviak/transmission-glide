@@ -1,4 +1,4 @@
-# Transmission UI
+# Transmission Glide
 
 - What to build: [docs/design.md](docs/design.md). Terms: [GLOSSARY.md](GLOSSARY.md). Decisions: [docs/adr/](docs/adr/).
 - Layers: `domain` → `rpc` → `state` → `commands` → `ui`; import only from earlier ones.

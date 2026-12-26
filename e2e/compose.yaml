@@ -1,5 +1,5 @@
 # Disposable daemons for the end-to-end tests. Everything they store is lost when they stop.
-name: transmission-ui-e2e
+name: transmission-glide-e2e
 x-daemon: &daemon
   image: linuxserver/transmission:4.0.5
   # Skips the image's own setup, which takes several seconds.

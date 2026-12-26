@@ -1,4 +1,4 @@
-# Transmission UI
+# Transmission Glide
 
 A web interface for viewing and controlling the torrents held by a Transmission daemon.
 
