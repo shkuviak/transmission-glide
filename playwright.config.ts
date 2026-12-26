@@ -2,6 +2,7 @@ import { defineConfig, devices } from '@playwright/test';
 import type { ProjectOptions } from './e2e/fixtures';
 import { LOCAL_DAEMON_URL, SERVED_DAEMON_URLS } from './e2e/test-daemon';
 
+const CHROME = { ...devices['Desktop Chrome'], channel: 'chrome' };
 const LOCAL_SERVER = 'http://localhost:14173/';
 
 export default defineConfig<ProjectOptions>({
@@ -9,7 +10,7 @@ export default defineConfig<ProjectOptions>({
 	globalSetup: './e2e/start-daemons.ts',
 	workers: SERVED_DAEMON_URLS.length,
 	forbidOnly: true,
-	use: { ...devices['Desktop Chrome'], channel: 'chrome', trace: 'retain-on-failure' },
+	use: { trace: 'retain-on-failure' },
 	// Both ways of serving the app (docs/adr/0001). The local server only differs in how it reaches
 	// the daemon, so it runs the basic tests.
 	projects: [
@@ -18,9 +19,16 @@ export default defineConfig<ProjectOptions>({
 			testMatch: 'foundation.test.ts',
 			// These tests share one daemon.
 			fullyParallel: false,
-			use: { localServer: LOCAL_SERVER }
+			use: { ...CHROME, localServer: LOCAL_SERVER }
 		},
-		{ name: 'served by the daemon', fullyParallel: true }
+		{ name: 'served by the daemon', fullyParallel: true, use: CHROME },
+		// Not part of `pnpm check`, because Playwright has to download these: `pnpm test:browsers`.
+		...(process.env.OTHER_BROWSERS
+			? [
+					{ name: 'firefox', fullyParallel: true, use: devices['Desktop Firefox'] },
+					{ name: 'webkit', fullyParallel: true, use: devices['Desktop Safari'] }
+				]
+			: [])
 	],
 	webServer: {
 		// The lock would stop the tests while `pnpm start` is running.

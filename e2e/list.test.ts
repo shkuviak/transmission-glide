@@ -76,25 +76,31 @@ test('confirms before deleting files, and can be cancelled', async ({ page, daem
 	expect(await daemon.names()).toEqual([]);
 });
 
+/** Waits for the focus, because the browser is told to type faster than anyone could. */
+async function openPalette(page: Page) {
+	await page.keyboard.press('ControlOrMeta+k');
+	await expect(page.getByRole('dialog').getByRole('combobox')).toBeFocused();
+}
+
 test('runs commands and finds torrents from the palette', async ({ page, daemon }) => {
 	await daemon.addTorrent('debian.iso');
 	const id = await daemon.addTorrent('fedora.iso');
 	await expect(rows(page)).toHaveCount(2);
 
-	await page.keyboard.press('ControlOrMeta+k');
+	await openPalette(page);
 	await page.keyboard.type('fedora');
 	await expect(page.getByRole('option', { name: /fedora\.iso/ })).toBeVisible();
 	await page.keyboard.press('Enter');
 	await expect(page.getByRole('dialog')).toHaveCount(0);
 	await expect(page.locator('[aria-current=true]')).toContainText('fedora.iso');
 
-	await page.keyboard.press('ControlOrMeta+k');
+	await openPalette(page);
 	await expect(page.getByRole('dialog')).toContainText('fedora.iso');
 	await page.keyboard.type('start');
 	await page.keyboard.press('Enter');
 	await expect.poll(() => daemon.statusOf(id)).toBe(4);
 
-	await page.keyboard.press('ControlOrMeta+k');
+	await openPalette(page);
 	await page.keyboard.type('search');
 	await page.keyboard.press('Enter');
 	await expect(page.getByRole('textbox', { name: 'Search torrents' })).toBeFocused();
@@ -129,7 +135,7 @@ test('keeps the page light with 2,000 torrents, errors first', async ({ page }) 
 	expect(await rows(page).count()).toBeLessThan(40);
 
 	// Going to the last row by palette scrolls there.
-	await page.keyboard.press('ControlOrMeta+k');
+	await openPalette(page);
 	await page.keyboard.type('1998');
 	await page.keyboard.press('Enter');
 	await expect(page.locator('[aria-current=true]')).toBeInViewport();

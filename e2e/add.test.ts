@@ -51,7 +51,10 @@ test('opens the sheet when a magnet link is pasted anywhere', async ({ page }) =
 		(text) => {
 			const clipboardData = new DataTransfer();
 			clipboardData.setData('text/plain', text);
-			window.dispatchEvent(new ClipboardEvent('paste', { clipboardData }));
+			// Firefox drops the data when it is given to the constructor.
+			const event = new ClipboardEvent('paste');
+			Object.defineProperty(event, 'clipboardData', { value: clipboardData });
+			window.dispatchEvent(event);
 		},
 		magnet(3, 'three')
 	);

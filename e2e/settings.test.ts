@@ -129,6 +129,8 @@ test('tests the port and updates the blocklist', async ({ page, daemon }) => {
 			? route.fulfill({ json: { result: 'success', arguments: answer } })
 			: route.continue();
 	});
+	// The page may have read the settings before they changed.
+	await page.reload();
 	await openSection(page, 'Network');
 	await page.getByRole('button', { name: 'Test port' }).click();
 	await expect(page.getByText('Closed to other peers')).toBeVisible();

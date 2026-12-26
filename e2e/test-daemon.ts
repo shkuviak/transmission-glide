@@ -3,8 +3,9 @@ import { createHash, randomBytes } from 'node:crypto';
 /** The disposable containers from compose.yaml. Tests must never talk to anything else. */
 export const LOCAL_DAEMON_URL = 'http://127.0.0.1:19090';
 /** One for each worker, so that tests can run at the same time. */
-export const SERVED_DAEMON_URLS = [19091, 19092, 19093, 19094].map(
-	(port) => `http://127.0.0.1:${port}`
+export const SERVED_DAEMON_URLS = Array.from(
+	{ length: 8 },
+	(_, i) => `http://127.0.0.1:${19091 + i}`
 );
 
 /** Prepares and inspects a daemon behind the app's back. */

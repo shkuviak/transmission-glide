@@ -2,9 +2,11 @@ import { createContext } from 'svelte';
 import type { Navigation } from '../commands/command';
 import { commands } from '../commands/commands';
 import { CommandRegistry } from '../commands/registry';
+import type { TorrentId } from '../domain/torrent';
 import type { Daemon } from '../rpc/daemon';
 import { createLegacyDaemon } from '../rpc/legacy-daemon';
 import { createHttpTransport } from '../rpc/transport';
+import { Alerts } from '../state/alerts.svelte';
 import { Connection } from '../state/connection.svelte';
 import { DaemonStatus } from '../state/daemon-status.svelte';
 import { Dialogs } from '../state/dialogs.svelte';
@@ -16,6 +18,7 @@ import { SpeedHistory } from '../state/speed-history.svelte';
 import { TorrentDetails } from '../state/torrent-details.svelte';
 import { TorrentStore } from '../state/torrent-store.svelte';
 import { TorrentView } from '../state/torrent-view.svelte';
+import { browserNotifier } from './browser-notifier';
 import { copyText } from './clipboard';
 
 type FormDaemon = Pick<
@@ -58,9 +61,23 @@ export function createApp({ rpcUrl, storage, showDetails, navigation }: AppOptio
 	const selection = new Selection(view);
 	const details = new TorrentDetails(daemon);
 	details.isOpen = showDetails;
+	/** Brings a Torrent into view, even when a filter hides it. */
+	async function showTorrent(id: TorrentId): Promise<void> {
+		await navigation.goToTorrents();
+		if (!view.visible.some((torrent) => torrent.id === id)) view.showAll();
+		selection.focus(id);
+		selection.revealRequests++;
+	}
+	const alerts = new Alerts({
+		preferences,
+		notices,
+		notifier: browserNotifier,
+		showTorrent: (id) => void showTorrent(id)
+	});
 	const connection = new Connection(async () => {
 		torrents.apply(await daemon.syncTorrents());
 		speeds.record(torrents.all);
+		alerts.check(torrents.all);
 		void daemonStatus.refreshIfStale();
 		void details.refresh();
 	});
@@ -81,6 +98,7 @@ export function createApp({ rpcUrl, storage, showDetails, navigation }: AppOptio
 	};
 	return {
 		...parts,
+		showTorrent,
 		speeds,
 		daemonStatus,
 		commands: new CommandRegistry(commands, parts)

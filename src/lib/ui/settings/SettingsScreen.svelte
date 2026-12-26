@@ -6,7 +6,7 @@
 	import { getApp } from '../app';
 	import { Button } from '../kit/button';
 	import AdvancedPage from './AdvancedPage.svelte';
-	import AppearancePage from './AppearancePage.svelte';
+	import BrowserPage from './BrowserPage.svelte';
 	import DownloadsPage from './DownloadsPage.svelte';
 	import GroupsPage from './GroupsPage.svelte';
 	import NetworkPage from './NetworkPage.svelte';
@@ -85,8 +85,8 @@
 								<GroupsPage />
 							{:else if shown === 'advanced'}
 								<AdvancedPage values={settings.value} />
-							{:else if shown === 'appearance'}
-								<AppearancePage />
+							{:else if shown === 'browser'}
+								<BrowserPage />
 							{:else}
 								<StatisticsPage />
 							{/if}

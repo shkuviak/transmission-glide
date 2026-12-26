@@ -33,6 +33,38 @@ export function toFileTree(files: readonly TorrentFile[]): readonly FileNode[] {
 	return toNodes(files, '');
 }
 
+/**
+ * Splits a long name so that its end, with the extension, can stay visible when there is no room for
+ * all of it.
+ */
+export function splitFileName(name: string): { start: string; end: string } {
+	const END_LENGTH = 12;
+	// Not `slice` on the string, which could cut an emoji in half.
+	const characters = [...name];
+	if (characters.length <= END_LENGTH * 2) return { start: name, end: '' };
+	return {
+		start: characters.slice(0, -END_LENGTH).join(''),
+		end: characters.slice(-END_LENGTH).join('')
+	};
+}
+
+export interface FileLine {
+	readonly node: FileNode;
+	readonly depth: number;
+}
+
+/** What a tree looks like as lines on screen, without what is inside closed folders. */
+export function toFileLines(
+	nodes: readonly FileNode[],
+	isOpen: (node: FileNode, depth: number) => boolean,
+	depth = 0
+): FileLine[] {
+	return nodes.flatMap((node) => [
+		{ node, depth },
+		...(node.children && isOpen(node, depth) ? toFileLines(node.children, isOpen, depth + 1) : [])
+	]);
+}
+
 /** The file or folder that holds everything in a Torrent, or null without files. */
 export function rootPathOf(files: readonly TorrentFile[]): string | null {
 	return files[0]?.path.split('/')[0] ?? null;

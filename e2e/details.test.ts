@@ -194,8 +194,16 @@ test('changes only the limits the user touched', async ({ page, daemon }) => {
 
 for (const isSecure of [true, false]) {
 	const address = isSecure ? 'a secure' : 'an insecure';
-	test(`copies a magnet link on ${address} address`, async ({ page, daemon, context }) => {
-		await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+	test(`copies a magnet link on ${address} address`, async ({
+		page,
+		daemon,
+		context,
+		browserName
+	}) => {
+		// The other browsers have no such permissions.
+		if (browserName === 'chromium') {
+			await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+		}
 		if (!isSecure) {
 			await page.addInitScript(() => {
 				Object.defineProperty(window, 'isSecureContext', { value: false });
@@ -208,6 +216,9 @@ for (const isSecure of [true, false]) {
 		await page.getByRole('menuitem', { name: 'Copy magnet link' }).click();
 		await expect(page.getByText('Copied the magnet link')).toBeVisible();
 		expect(await page.evaluate(() => window.isSecureContext)).toBe(isSecure);
-		expect(await page.evaluate(() => navigator.clipboard.readText())).toContain(id);
+		// Pasting works in every browser; reading the clipboard from a script does not.
+		const search = page.getByRole('textbox', { name: 'Search torrents' });
+		await search.press('ControlOrMeta+v');
+		await expect(search).toHaveValue(new RegExp(id));
 	});
 }

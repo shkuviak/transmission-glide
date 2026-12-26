@@ -26,6 +26,23 @@
 	let { torrent, onclose }: Props = $props();
 	const { connection, details } = getApp();
 
+	let panel = $state<HTMLElement | null>(null);
+	const scroller = $state({ top: 0, height: 0 });
+	$effect(() => {
+		if (!panel) return;
+		const observer = new ResizeObserver(([entry]) => {
+			scroller.height = entry?.contentRect.height ?? 0;
+		});
+		observer.observe(panel);
+		return () => observer.disconnect();
+	});
+	// Another tab or Torrent starts at the top.
+	const content = $derived(`${torrent.id} ${details.tab}`);
+	$effect(() => {
+		void content;
+		if (panel) panel.scrollTop = scroller.top = 0;
+	});
+
 	const isVerifying = $derived(torrent.state === 'verifying');
 	const fraction = $derived(isVerifying ? torrent.verifyProgress : torrent.progress);
 	const status = $derived(
@@ -125,16 +142,18 @@
 	</div>
 	<!-- Only the open tab exists, and each asks the Daemon for its data while it does. -->
 	<Tabs.Content
+		bind:ref={panel}
 		value={details.tab}
+		onscroll={() => (scroller.top = panel?.scrollTop ?? 0)}
 		class={[
-			'min-h-0 overflow-y-auto overscroll-contain p-4 focus-visible:ring-3 focus-visible:ring-ring focus-visible:ring-inset',
+			'min-h-0 overflow-y-auto overscroll-contain p-4 pb-[max(1rem,env(safe-area-inset-bottom))] focus-visible:ring-3 focus-visible:ring-ring focus-visible:ring-inset',
 			connection.status === 'lost' && 'opacity-60'
 		]}
 	>
 		{#if details.tab === 'overview'}
 			<OverviewTab {torrent} />
 		{:else if details.tab === 'files'}
-			<FilesTab {torrent} />
+			<FilesTab {torrent} {scroller} />
 		{:else if details.tab === 'peers'}
 			<PeersTab {torrent} />
 		{:else}

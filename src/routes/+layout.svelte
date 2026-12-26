@@ -8,6 +8,7 @@
 	import { browserStorage, createApp, rpcUrlFor, setApp } from '#lib/ui/app.ts';
 	import AppShell from '#lib/ui/AppShell.svelte';
 	import { belongsToControl } from '#lib/ui/keyboard.ts';
+	import { linkToAdd } from '#lib/ui/magnet-links.ts';
 	import type { LayoutProps } from './$types';
 
 	let { children }: LayoutProps = $props();
@@ -30,6 +31,15 @@
 	);
 
 	onMount(() => app.connection.start());
+
+	// A magnet link that the browser opened with this app. The form needs the settings first.
+	let link = linkToAdd(location.hash);
+	$effect(() => {
+		if (link === null || app.settings.value === null) return;
+		app.dialogs.open({ kind: 'add', links: link, files: [] });
+		link = null;
+		void goto(resolve('/'), { replace: true });
+	});
 
 	$effect(() => {
 		const { theme } = app.preferences;

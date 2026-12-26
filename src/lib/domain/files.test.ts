@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { fileNameProblem, rootPathOf, toFileTree, type TorrentFile } from './files';
+import {
+	fileNameProblem,
+	rootPathOf,
+	splitFileName,
+	toFileLines,
+	toFileTree,
+	type TorrentFile
+} from './files';
 
 const aFile = (index: number, path: string, overrides: Partial<TorrentFile> = {}): TorrentFile => ({
 	index,
@@ -39,6 +46,27 @@ describe('toFileTree', () => {
 		const tree = toFileTree([aFile(0, 'a/x'), aFile(1, 'ab/x')]);
 		expect(tree.map((node) => node.files.length)).toEqual([1, 1]);
 	});
+});
+
+it('keeps the end of a long name', () => {
+	const name = 'A series with a long name - S01E04 - 1080p.mkv';
+	expect(splitFileName(name)).toEqual({
+		start: 'A series with a long name - S01E04',
+		end: ' - 1080p.mkv'
+	});
+	expect(splitFileName('short.mkv')).toEqual({ start: 'short.mkv', end: '' });
+	expect(splitFileName('😀'.repeat(30)).end).toBe('😀'.repeat(12));
+});
+
+it('lists the lines of open folders only', () => {
+	const tree = toFileTree([aFile(0, 'a/b/one'), aFile(1, 'a/two')]);
+	const lines = (isOpen: (name: string) => boolean) =>
+		toFileLines(tree, (node) => isOpen(node.name)).map(
+			({ node, depth }) => `${depth} ${node.name}`
+		);
+	expect(lines(() => true)).toEqual(['0 a', '1 b', '2 one', '1 two']);
+	expect(lines((name) => name === 'a')).toEqual(['0 a', '1 b', '1 two']);
+	expect(lines(() => false)).toEqual(['0 a']);
 });
 
 it('finds what holds the whole torrent', () => {

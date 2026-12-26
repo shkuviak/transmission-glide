@@ -38,3 +38,15 @@ services:
   served-3:
     <<: *daemon
     ports: ['127.0.0.1:19094:9091']
+  served-4:
+    <<: *daemon
+    ports: ['127.0.0.1:19095:9091']
+  served-5:
+    <<: *daemon
+    ports: ['127.0.0.1:19096:9091']
+  served-6:
+    <<: *daemon
+    ports: ['127.0.0.1:19097:9091']
+  served-7:
+    <<: *daemon
+    ports: ['127.0.0.1:19098:9091']

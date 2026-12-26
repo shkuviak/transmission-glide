@@ -12,6 +12,10 @@ interface Values {
 	readonly theme: Theme;
 	readonly sort: SortKey;
 	readonly compact: boolean;
+	/** Width of the details in pixels, or null for the usual one. */
+	readonly detailsWidth: number | null;
+	/** Whether to tell about finished downloads and errors. */
+	readonly notifies: boolean;
 	/** Folders used when adding Torrents, latest first. */
 	readonly recentFolders: readonly string[];
 }
@@ -47,6 +51,20 @@ export class Preferences {
 		this.#update({ compact });
 	}
 
+	get detailsWidth(): number | null {
+		return this.#values.detailsWidth;
+	}
+	set detailsWidth(detailsWidth: number | null) {
+		this.#update({ detailsWidth });
+	}
+
+	get notifies(): boolean {
+		return this.#values.notifies;
+	}
+	set notifies(notifies: boolean) {
+		this.#update({ notifies });
+	}
+
 	get recentFolders(): readonly string[] {
 		return this.#values.recentFolders;
 	}
@@ -75,11 +93,14 @@ function load(storage: PreferenceStorage | null): Values {
 
 /** Stored values may come from another version, or have been edited. */
 function sanitize(stored: Partial<Record<keyof Values, unknown>> | null): Values {
-	const { theme, sort, compact, recentFolders } = stored ?? {};
+	const { theme, sort, compact, detailsWidth, notifies, recentFolders } = stored ?? {};
 	return {
 		theme: theme === 'light' || theme === 'dark' ? theme : 'system',
 		sort: SORT_KEYS.find((key) => key === sort) ?? 'state',
 		compact: compact === true,
+		detailsWidth:
+			typeof detailsWidth === 'number' && Number.isFinite(detailsWidth) ? detailsWidth : null,
+		notifies: notifies === true,
 		recentFolders: Array.isArray(recentFolders)
 			? recentFolders.filter((folder) => typeof folder === 'string')
 			: []

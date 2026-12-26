@@ -20,4 +20,4 @@ Run `pnpm build`, copy the contents of `build/` to the daemon's machine, point t
 
 ## Test it
 
-`pnpm check` runs everything. The end-to-end tests need Docker and Google Chrome, and only ever use disposable containers.
+`pnpm check` runs everything. The end-to-end tests need Docker and Google Chrome, and only ever use disposable containers. `pnpm test:browsers` repeats them in Firefox and WebKit, which it downloads first.

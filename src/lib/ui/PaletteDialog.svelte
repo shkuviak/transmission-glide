@@ -16,7 +16,7 @@
 	import { SECTIONS, SETTINGS_SECTIONS } from './settings/sections';
 	import { plural, STATE_FILTER_NAMES, STATE_NAMES } from './names';
 
-	const { commands, dialogs, navigation, selection, torrents, view } = getApp();
+	const { commands, dialogs, navigation, selection, showTorrent, torrents, view } = getApp();
 	const MAX_TORRENTS = 8;
 
 	let query = $state('');
@@ -82,13 +82,7 @@
 
 	const run = (id: CommandId) => closeAnd(() => void commands.run(id));
 
-	const show = (torrent: Torrent) =>
-		closeAnd(async () => {
-			await navigation.goToTorrents();
-			if (!view.visible.includes(torrent)) view.showAll();
-			selection.focus(torrent.id);
-			selection.revealRequests++;
-		});
+	const show = (torrent: Torrent) => closeAnd(() => showTorrent(torrent.id));
 </script>
 
 {#snippet commandItem(command: (typeof available)[number])}

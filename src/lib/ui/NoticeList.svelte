@@ -5,13 +5,13 @@
 </script>
 
 <div
-	class="pointer-events-none fixed inset-x-4 bottom-4 z-50 flex flex-col items-center gap-2"
+	class="pointer-events-none fixed inset-x-4 bottom-[max(1rem,env(safe-area-inset-bottom))] z-50 flex flex-col items-center gap-2"
 	aria-live="polite"
 >
 	{#each notices.list as notice (notice.id)}
 		<div
 			class={[
-				'pointer-events-auto flex max-w-full items-center rounded-xl text-sm font-medium shadow-lg',
+				'pointer-events-auto flex animate-in duration-200 fade-in-0 slide-in-from-bottom-4 max-w-full items-center rounded-xl text-sm font-medium shadow-lg',
 				notice.kind === 'error'
 					? 'bg-destructive text-destructive-foreground'
 					: 'bg-foreground text-background'

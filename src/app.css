@@ -1,4 +1,5 @@
 @import 'tailwindcss';
+@import 'tw-animate-css';
 
 @custom-variant dark {
 	@media (prefers-color-scheme: dark) {
@@ -85,12 +86,21 @@
 
 /* Native inputs and selects in forms and settings. */
 @utility field {
-	@apply h-8 rounded-lg border bg-popover px-2 outline-none user-invalid:border-destructive focus-visible:ring-3 focus-visible:ring-ring;
+	/* Phones zoom in on smaller text when it gets the focus. */
+	@apply h-8 max-md:text-base rounded-lg border bg-popover px-2 outline-none user-invalid:border-destructive focus-visible:ring-3 focus-visible:ring-ring;
 }
 
 @layer base {
 	* {
 		border-color: var(--border);
+	}
+	@media (prefers-reduced-motion: reduce) {
+		*,
+		::before,
+		::after {
+			animation-duration: 0.01ms !important;
+			transition-duration: 0.01ms !important;
+		}
 	}
 	body {
 		background: var(--background);

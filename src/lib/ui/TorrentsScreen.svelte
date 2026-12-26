@@ -21,7 +21,7 @@
 	{#if areFiltersOpen}
 		<button
 			type="button"
-			class="fixed inset-0 z-30 bg-black/40 md:hidden"
+			class="fixed inset-0 z-30 animate-in bg-black/40 duration-200 fade-in-0 md:hidden"
 			aria-label="Close filters"
 			onclick={() => (areFiltersOpen = false)}
 		></button>
@@ -30,7 +30,7 @@
 		class={[
 			'w-59 shrink-0 flex-col border-r bg-sidebar md:flex',
 			areFiltersOpen
-				? 'fixed inset-y-0 left-0 z-40 flex w-72 shadow-2xl md:static md:w-59'
+				? 'fixed inset-y-0 left-0 z-40 flex w-72 pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)] md:p-0 animate-in shadow-2xl duration-200 slide-in-from-left md:animate-none md:static md:w-59'
 				: 'hidden'
 		]}
 	>
