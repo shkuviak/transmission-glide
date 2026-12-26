@@ -9,3 +9,4 @@
 
 - Conventional Commits (`feat:`, `fix:`, `docs:`…)
 - Short messages; bullet points over long sentences
+- End with `🤖 Helped by robots`; no `Co-Authored-By` line
