@@ -28,6 +28,27 @@ test('opens, follows the current torrent and closes', async ({ page, daemon }) =
 	await expect(pane(page)).toBeVisible();
 });
 
+test('has a close button whatever it shows', async ({ page, daemon }) => {
+	await daemon.addTorrent('a.iso');
+	await daemon.addTorrent('b.iso');
+	const rows = page.locator('[data-torrent-row]');
+	await expect(rows).toHaveCount(2);
+	const closeAndReopen = async () => {
+		await pane(page).getByRole('button', { name: 'Close details' }).click();
+		await expect(pane(page)).toHaveCount(0);
+		await page.getByRole('button', { name: 'Show or hide details' }).click();
+	};
+	await expect(pane(page)).toContainText('Select a torrent');
+	await closeAndReopen();
+	await rows.getByText('a.iso').click();
+	await expect(pane(page).getByRole('heading', { level: 2 })).toHaveText('a.iso');
+	await closeAndReopen();
+	await page.keyboard.press('ControlOrMeta+a');
+	await expect(pane(page).getByRole('heading', { level: 2 })).toHaveText('2 torrents');
+	await closeAndReopen();
+	await expect(pane(page)).toContainText('2 torrents');
+});
+
 test('asks only for what the open tab shows', async ({ page, daemon }) => {
 	await daemon.addTorrent('a.iso');
 	const asked = new Set<string>();

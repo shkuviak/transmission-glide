@@ -3,27 +3,21 @@
 	import Pause from '@lucide/svelte/icons/pause';
 	import Play from '@lucide/svelte/icons/play';
 	import Tag from '@lucide/svelte/icons/tag';
-	import X from '@lucide/svelte/icons/x';
 	import { formatPercent, formatTimeLeft } from '../domain/format';
 	import { isStalled, type Torrent } from '../domain/torrent';
 	import { DETAIL_TABS } from '../state/torrent-details.svelte';
 	import { getApp } from './app';
+	import CloseDetailsButton from './CloseDetailsButton.svelte';
 	import CommandButton from './CommandButton.svelte';
 	import CommandMenu from './CommandMenu.svelte';
 	import FilesTab from './FilesTab.svelte';
-	import { Button } from './kit/button';
 	import * as Tabs from './kit/tabs';
 	import { STATE_NAMES, TAB_NAMES } from './names';
 	import OverviewTab from './OverviewTab.svelte';
 	import PeersTab from './PeersTab.svelte';
 	import TrackersTab from './TrackersTab.svelte';
 
-	interface Props {
-		torrent: Torrent;
-		/** Shows a close button when given. */
-		onclose?: () => void;
-	}
-	let { torrent, onclose }: Props = $props();
+	let { torrent }: { torrent: Torrent } = $props();
 	const { connection, details } = getApp();
 
 	let panel = $state<HTMLElement | null>(null);
@@ -64,17 +58,7 @@
 		>
 			{torrent.name}
 		</h2>
-		{#if onclose}
-			<Button
-				variant="ghost"
-				size="icon-lg"
-				class="-mt-1 -mr-1.5"
-				aria-label="Close details"
-				onclick={onclose}
-			>
-				<X class="size-5" />
-			</Button>
-		{/if}
+		<CloseDetailsButton class="-mt-1 -mr-1.5" />
 	</div>
 	<div class="grid gap-1.5">
 		<div

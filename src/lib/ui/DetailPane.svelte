@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { MediaQuery } from 'svelte/reactivity';
 	import { getApp } from './app';
+	import CloseDetailsButton from './CloseDetailsButton.svelte';
 	import * as Dialog from './kit/dialog';
 	import ResizeHandle from './ResizeHandle.svelte';
 	import SelectionSummary from './SelectionSummary.svelte';
@@ -91,7 +92,7 @@
 				</div>
 				<Dialog.Title class="sr-only">Details</Dialog.Title>
 				<Dialog.Description class="sr-only">{torrent.name}</Dialog.Description>
-				<TorrentPanel {torrent} onclose={close} />
+				<TorrentPanel {torrent} />
 			</Dialog.Content>
 		</Dialog.Root>
 	{/if}
@@ -115,10 +116,11 @@
 			onreset={() => (preferences.detailsWidth = null)}
 		/>
 		{#if torrent}
-			<TorrentPanel {torrent} onclose={isWide.current ? undefined : close} />
+			<TorrentPanel {torrent} />
 		{:else if isSummary}
 			<SelectionSummary />
 		{:else}
+			<CloseDetailsButton class="absolute top-3 right-2.5" />
 			<p class="m-auto px-6 text-center text-muted-foreground">Select a torrent to see more.</p>
 		{/if}
 	</aside>

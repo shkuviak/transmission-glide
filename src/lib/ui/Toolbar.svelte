@@ -43,6 +43,7 @@
 				icon={Trash}
 				class="text-destructive hover:text-destructive"
 			/>
+			<CommandButton command="details.toggle" icon={PanelRight} class="max-[70rem]:hidden" />
 			<Button size="lg" variant="secondary" onclick={() => selection.clear()}>Done</Button>
 		{:else}
 			<Button
