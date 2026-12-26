@@ -8,7 +8,7 @@ Replaces the Transmission web UI on a NAS, for one user and one Daemon, in Engli
 
 ## Main screen
 
-Chosen from three prototypes (branch `prototype/main-screen`): **A, three panes**, plus two ideas from B.
+Chosen from three prototypes: **A, three panes**, plus two ideas from B.
 
 - Sidebar: state filters (plus Active, Stalled, Error), labels, trackers, folders; speed graphs and free space at the bottom.
 - List: two-line rows with a progress ring that also starts and stops the Torrent, a compact option and a sort menu. Torrents with an Error are grouped first under "Needs attention".
