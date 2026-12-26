@@ -54,13 +54,13 @@
 			>
 				<ListFilter class="size-5" />
 			</Button>
-			<h1 class="min-w-0 flex-1 truncate text-lg font-semibold tracking-tight" {title}>{title}</h1>
+			<h1 class="min-w-28 flex-1 truncate text-lg font-semibold tracking-tight" {title}>{title}</h1>
 			{#if !isNarrow.current}<SortSelect />{/if}
 			<CommandButton command="view.toggleCompact" icon={Rows} class="max-md:hidden" />
 			<CommandButton command="details.toggle" icon={PanelRight} class="max-[70rem]:hidden" />
 			<CommandButton command="palette.open" icon={Command} />
 			<CommandButton command="torrents.add" icon={Plus} />
-			{#if !isNarrow.current}<div class="ml-1 w-56"><SearchField /></div>{/if}
+			{#if !isNarrow.current}<div class="ml-1 w-56 min-w-24"><SearchField /></div>{/if}
 		{/if}
 	</div>
 	{#if isNarrow.current && selection.selected.length === 0}

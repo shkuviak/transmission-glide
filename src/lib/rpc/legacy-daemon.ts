@@ -21,6 +21,16 @@ import {
 	type WirePeers,
 	type WireTrackers
 } from './legacy-details';
+import {
+	SETTINGS_FIELDS,
+	toGroup,
+	toSettings,
+	toStatistics,
+	toWireGroup,
+	toWireSettings,
+	type WireGroup,
+	type WireStatistics
+} from './legacy-settings';
 import { toTorrent, WIRE_FIELDS, type WireTorrent } from './legacy-torrent';
 import type { Transport } from './transport';
 
@@ -28,8 +38,8 @@ import type { Transport } from './transport';
 const DELTA_WINDOW_MS = 45_000;
 /** Refetch everything now and then, in case a delta was ever missed. */
 const FULL_SYNC_INTERVAL_MS = 5 * 60_000;
-/** The Daemon downloads a linked .torrent file before it answers. */
-const ADD_TIMEOUT_MS = 120_000;
+/** For requests that make the Daemon download something before it answers. */
+const DOWNLOAD_TIMEOUT_MS = 120_000;
 
 /** Speaks the protocol of Transmission 4.0.x, which 4.1 deprecates (docs/adr/0002). */
 export function createLegacyDaemon(transport: Transport, now: () => number = Date.now): Daemon {
@@ -131,13 +141,35 @@ export function createLegacyDaemon(transport: Transport, now: () => number = Dat
 			return (await fetchTorrents(ids)).rows.map(toTorrent);
 		},
 
-		async getInfo() {
-			const result = await call('session-get', { fields: ['version', 'download-dir'] });
-			return {
-				// "4.0.5 (a6fe2a64aa)"
-				version: String(result.version).replace(/ .*/, ''),
-				downloadFolder: String(result['download-dir'])
-			};
+		async getVersion() {
+			const result = await call('session-get', { fields: ['version'] });
+			// "4.0.5 (a6fe2a64aa)"
+			return String(result.version).replace(/ .*/, '');
+		},
+
+		getSettings: async () => toSettings(await call('session-get', { fields: SETTINGS_FIELDS })),
+		async changeSettings(change) {
+			await call('session-set', toWireSettings(change));
+		},
+
+		async getStatistics() {
+			return toStatistics((await call('session-stats')) as unknown as WireStatistics);
+		},
+
+		async getGroups() {
+			return ((await call('group-get')).group as WireGroup[]).map(toGroup);
+		},
+		async setGroup(group) {
+			await call('group-set', { ...toWireGroup(group) });
+		},
+
+		async isPortOpen() {
+			const result = await call('port-test', {}, { timeoutMs: DOWNLOAD_TIMEOUT_MS });
+			return result['port-is-open'] === true;
+		},
+		async updateBlocklist() {
+			const result = await call('blocklist-update', {}, { timeoutMs: DOWNLOAD_TIMEOUT_MS });
+			return Number(result['blocklist-size']);
 		},
 
 		async getFreeSpace(folder) {
@@ -151,6 +183,7 @@ export function createLegacyDaemon(transport: Transport, now: () => number = Dat
 		reannounce: (ids) => callFor('torrent-reannounce', ids),
 		remove: (ids, { deleteFiles }) =>
 			callFor('torrent-remove', ids, { 'delete-local-data': deleteFiles }),
+		moveInQueue: (ids, to) => callFor(`queue-move-${to}`, ids),
 		setLabels: (ids, labels) => callFor('torrent-set', ids, { labels }),
 		move: (ids, folder, { moveFiles }) =>
 			callFor('torrent-set-location', ids, { location: folder, move: moveFiles }),
@@ -211,7 +244,7 @@ export function createLegacyDaemon(transport: Transport, now: () => number = Dat
 					bandwidthPriority: toWirePriority(priority),
 					paused: !start
 				},
-				{ timeoutMs: ADD_TIMEOUT_MS }
+				{ timeoutMs: DOWNLOAD_TIMEOUT_MS }
 			);
 			const duplicate = result['torrent-duplicate'];
 			const torrent = duplicate ?? result['torrent-added'];

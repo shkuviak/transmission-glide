@@ -56,10 +56,14 @@ export class AddForm {
 
 	readonly #torrents: Pick<TorrentStore, 'add'>;
 
-	constructor(torrents: Pick<TorrentStore, 'add'>, initial: { links: string; folder: string }) {
+	constructor(
+		torrents: Pick<TorrentStore, 'add'>,
+		initial: { links: string; folder: string; start?: boolean }
+	) {
 		this.#torrents = torrents;
 		this.links = initial.links;
 		this.folder = initial.folder;
+		this.start = initial.start ?? true;
 	}
 
 	get isEmpty(): boolean {

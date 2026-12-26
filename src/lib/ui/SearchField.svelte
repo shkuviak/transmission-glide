@@ -6,7 +6,9 @@
 	let input: HTMLInputElement;
 
 	$effect(() => {
-		if (view.searchRequests > 0) input.select();
+		if (!view.wantsSearch) return;
+		view.wantsSearch = false;
+		input.select();
 	});
 
 	function handleKeydown(event: KeyboardEvent) {

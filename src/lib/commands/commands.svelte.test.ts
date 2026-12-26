@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import type { DaemonSettings } from '../domain/settings';
 import type { TorrentState } from '../domain/torrent';
 import { aTorrent } from '../domain/torrent-fixture';
 import { DaemonError } from '../rpc/errors';
@@ -7,6 +8,7 @@ import { Notices } from '../state/notices.svelte';
 import { Preferences } from '../state/preferences.svelte';
 import { Dialogs } from '../state/dialogs.svelte';
 import { Selection } from '../state/selection.svelte';
+import { Settings } from '../state/settings.svelte';
 import { TorrentDetails } from '../state/torrent-details.svelte';
 import { TorrentStore } from '../state/torrent-store.svelte';
 import { TorrentView } from '../state/torrent-view.svelte';
@@ -34,6 +36,10 @@ async function setup(state: TorrentState = 'stopped') {
 		verify: vi.fn(async () => {}),
 		reannounce: vi.fn(async () => {}),
 		setLabels: vi.fn(async () => {}),
+		moveInQueue: vi.fn(async () => {}),
+		syncTorrents: vi.fn(async () => ({ kind: 'delta', updated: [], removed: [] }) as const),
+		getSettings: vi.fn(async () => ({ isSlow: false }) as DaemonSettings),
+		changeSettings: vi.fn(async () => {}),
 		move: vi.fn(async () => {}),
 		rename: vi.fn(async () => {}),
 		getTorrents: vi.fn(async () => []),
@@ -58,6 +64,12 @@ async function setup(state: TorrentState = 'stopped') {
 		connection,
 		selection,
 		notices,
+		settings: new Settings(daemon, notices),
+		navigation: {
+			isAtTorrents: true,
+			goToTorrents: vi.fn(async () => {}),
+			goToSettings: vi.fn(async () => {})
+		},
 		preferences,
 		view,
 		dialogs: new Dialogs(),
@@ -112,13 +124,13 @@ describe('details commands', () => {
 		const { context, registry } = await setup();
 		context.details.isOpen = true;
 		context.selection.toggle('a');
-		await registry.run('list.back');
+		await registry.run('app.back');
 		expect(context.selection.selected).toEqual([]);
 		expect(context.details.isOpen).toBe(true);
-		await registry.run('list.back');
+		await registry.run('app.back');
 		expect(context.details.isOpen).toBe(false);
 		expect(context.selection.current).toBe('a');
-		await registry.run('list.back');
+		await registry.run('app.back');
 		expect(context.selection.current).toBeNull();
 	});
 
@@ -137,6 +149,29 @@ describe('details commands', () => {
 		const { context, registry } = await setup();
 		await registry.run('torrent.copyMagnet');
 		expect(context.clipboard.copy).toHaveBeenCalledWith('magnet:?a');
+	});
+});
+
+describe('away from the list', () => {
+	it('leaves torrents alone, and goes back first', async () => {
+		const { context, daemon, registry } = await setup();
+		context.navigation.isAtTorrents = false;
+		for (const key of [' ', '#', 'l', 'j', 'x']) registry.runShortcut(press(key));
+		expect(daemon.start).not.toHaveBeenCalled();
+		expect(context.dialogs.current).toBeNull();
+		expect(context.selection.current).toBe('a');
+		await registry.run('app.back');
+		expect(context.navigation.goToTorrents).toHaveBeenCalled();
+		expect(context.selection.current).toBe('a');
+	});
+
+	it('still toggles slow mode, once the settings are known', async () => {
+		const { context, daemon, registry } = await setup();
+		context.navigation.isAtTorrents = false;
+		expect(registry.isEnabled('settings.toggleSlowMode')).toBe(false);
+		await context.settings.refresh();
+		await registry.run('settings.toggleSlowMode');
+		expect(daemon.changeSettings).toHaveBeenCalledWith({ isSlow: true });
 	});
 });
 

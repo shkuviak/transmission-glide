@@ -4,13 +4,13 @@
 	import { Input } from './kit/input';
 
 	let { value = $bindable() }: { value: string } = $props();
-	const { daemon, daemonStatus, preferences, view } = getApp();
+	const { daemon, preferences, settings, view } = getApp();
 	const listId = $props.id();
 
 	const folders = $derived([
 		...new Set([
 			...preferences.recentFolders,
-			...(daemonStatus.info ? [daemonStatus.info.downloadFolder] : []),
+			...(settings.value ? [settings.value.downloadFolder] : []),
 			...view.choices.folders.map((choice) => choice.value)
 		])
 	]);

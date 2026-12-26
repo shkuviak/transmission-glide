@@ -13,8 +13,8 @@ import type { TorrentStore } from './torrent-store.svelte';
 /** The Torrents as the list shows them: filtered and in order. */
 export class TorrentView {
 	#filter = $state.raw<TorrentFilter>(NO_FILTER);
-	/** Goes up each time the search field should take the focus. */
-	searchRequests = $state(0);
+	/** Set when the search field should take the focus, which it does as soon as it is there. */
+	wantsSearch = $state(false);
 
 	readonly #torrents: Pick<TorrentStore, 'all'>;
 	readonly #preferences: Pick<Preferences, 'sort'>;

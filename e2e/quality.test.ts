@@ -35,6 +35,15 @@ for (const colorScheme of ['light', 'dark'] as const) {
 			await expectAccessible(page);
 		});
 
+		test('in the settings', async ({ page }) => {
+			await page.keyboard.press(',');
+			for (const link of await page.getByRole('navigation').getByRole('link').all()) {
+				await link.click();
+				await expect(page.getByRole('main').getByText('Loading…')).toHaveCount(0);
+				await expectAccessible(page);
+			}
+		});
+
 		for (const shortcuts of [
 			['ControlOrMeta+k', 'a', '?', '#'],
 			['l', 'm', 'r', 'o']
@@ -84,4 +93,21 @@ test('works on a phone', async ({ page, daemon }) => {
 	await expect(sheet).toBeVisible();
 	await sheet.getByRole('button', { name: 'Close details' }).click();
 	await expect(sheet).toHaveCount(0);
+});
+
+test('shows settings on a phone one level at a time', async ({ page, daemon: _daemon }) => {
+	await page.setViewportSize({ width: 390, height: 844 });
+	await page.getByRole('button', { name: 'Filters', exact: true }).click();
+	await page.getByRole('button', { name: 'Settings' }).click();
+	await page.getByRole('link', { name: 'Speed' }).click();
+	await expect(page.getByRole('heading', { level: 2 })).toHaveText('Speed');
+	expect(
+		await page.evaluate(
+			() => document.documentElement.scrollWidth - document.documentElement.clientWidth
+		)
+	).toBe(0);
+	await expectAccessible(page);
+	await page.getByRole('link', { name: 'Settings' }).click();
+	await page.getByRole('link', { name: 'Torrents' }).click();
+	await expect(page.getByRole('heading', { level: 1 })).toHaveText('All torrents');
 });

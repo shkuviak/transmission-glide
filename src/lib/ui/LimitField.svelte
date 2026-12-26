@@ -26,7 +26,7 @@
 		{#if typeof value === 'number'}
 			<input
 				type="number"
-				class="h-8 w-20 rounded-lg border bg-popover px-2 text-right tabular-nums outline-none focus-visible:ring-3 focus-visible:ring-ring"
+				class="field w-20 text-right tabular-nums"
 				aria-label="{label}{unit ? ` in ${unit}` : ''}"
 				required
 				{min}
@@ -40,11 +40,7 @@
 			/>
 			{#if unit}<span class="text-muted-foreground">{unit}</span>{/if}
 		{/if}
-		<select
-			bind:value={() => mode, choose}
-			aria-label={label}
-			class="h-8 rounded-lg border bg-popover px-2 outline-none focus-visible:ring-3 focus-visible:ring-ring"
-		>
+		<select bind:value={() => mode, choose} aria-label={label} class="field">
 			{#if mode === undefined}<option value={undefined} disabled>Different values</option>{/if}
 			{#each Object.entries(modes) as [key, name] (key)}<option value={key}>{name}</option>{/each}
 			<option value={OWN}>{own.name}</option>

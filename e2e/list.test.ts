@@ -135,3 +135,10 @@ test('keeps the page light with 2,000 torrents, errors first', async ({ page }) 
 	await expect(page.locator('[aria-current=true]')).toBeInViewport();
 	expect(await rows(page).count()).toBeLessThan(40);
 });
+
+test('keeps the title readable next to the details', async ({ page, daemon: _daemon }) => {
+	await page.setViewportSize({ width: 1130, height: 700 });
+	await expect(page.getByRole('complementary', { name: 'Details' })).toBeVisible();
+	const isCut = await heading(page).evaluate((title) => title.scrollWidth > title.clientWidth);
+	expect(isCut).toBe(false);
+});

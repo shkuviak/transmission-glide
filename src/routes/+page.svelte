@@ -1,5 +1,5 @@
 <script lang="ts">
-	import AppShell from '#lib/ui/AppShell.svelte';
+	import TorrentsScreen from '#lib/ui/TorrentsScreen.svelte';
 </script>
 
-<AppShell />
+<TorrentsScreen />

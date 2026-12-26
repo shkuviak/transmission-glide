@@ -1,12 +1,14 @@
 import { SvelteMap } from 'svelte/reactivity';
 import { rootPathOf } from '../domain/files';
 import { applyLabelEdit, type LabelEdit } from '../domain/labels';
+import type { QueueMove } from '../domain/settings';
 import { stateAfterStart, type Torrent, type TorrentId } from '../domain/torrent';
 import type { AddOptions, TorrentSource } from '../domain/torrent-source';
 import type { AddResult, Daemon, TorrentSync } from '../rpc/daemon';
 
 type TorrentDaemon = Pick<
 	Daemon,
+	| 'syncTorrents'
 	| 'getTorrents'
 	| 'getFiles'
 	| 'start'
@@ -14,6 +16,7 @@ type TorrentDaemon = Pick<
 	| 'verify'
 	| 'reannounce'
 	| 'setLabels'
+	| 'moveInQueue'
 	| 'add'
 	| 'remove'
 	| 'move'
@@ -105,6 +108,12 @@ export class TorrentStore {
 
 	reannounce(ids: readonly TorrentId[]): Promise<void> {
 		return this.#daemon.reannounce(ids);
+	}
+
+	/** Changes the position of other Torrents too, so everything is asked for again. */
+	async moveInQueue(ids: readonly TorrentId[], to: QueueMove): Promise<void> {
+		await this.#daemon.moveInQueue(ids, to);
+		this.apply(await this.#daemon.syncTorrents({ full: true }));
 	}
 
 	/** Not optimistic: a move can take long, and can fail. */

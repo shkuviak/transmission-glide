@@ -48,6 +48,10 @@ export class TestDaemon {
 		return (torrents as { name: string }[]).map((torrent) => torrent.name).sort();
 	}
 
+	async settings(...fields: string[]): Promise<Record<string, unknown>> {
+		return this.rpc('session-get', { fields });
+	}
+
 	/** The wire's status number: 0 is stopped, 4 is downloading. */
 	async statusOf(id: string): Promise<unknown> {
 		return (await this.fieldsOf(id, 'status')).status;

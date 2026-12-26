@@ -2,6 +2,7 @@ import type { TorrentFacts } from '../domain/facts';
 import type { FileChange, TorrentFile } from '../domain/files';
 import type { TorrentOptions } from '../domain/options';
 import type { Peer } from '../domain/peer';
+import type { BandwidthGroup, DaemonSettings, QueueMove, Statistics } from '../domain/settings';
 import type { Torrent, TorrentId } from '../domain/torrent';
 import type { AddOptions, TorrentSource } from '../domain/torrent-source';
 import type { Tracker } from '../domain/tracker';
@@ -22,17 +23,12 @@ export interface AddResult {
 	readonly isDuplicate: boolean;
 }
 
-export interface DaemonInfo {
-	readonly version: string;
-	readonly downloadFolder: string;
-}
-
 /** Everything the app can ask of a Daemon, in our own terms. One implementation per protocol. */
 export interface Daemon {
 	/** Decides by itself whether a delta is safe; pass `full` to insist on the whole list. */
 	syncTorrents(options?: { full?: boolean }): Promise<TorrentSync>;
 	getTorrents(ids: readonly TorrentId[]): Promise<readonly Torrent[]>;
-	getInfo(): Promise<DaemonInfo>;
+	getVersion(): Promise<string>;
 	/** Bytes available in a folder on the Daemon's machine. */
 	getFreeSpace(folder: string): Promise<number>;
 	start(ids: readonly TorrentId[]): Promise<void>;
@@ -43,6 +39,8 @@ export interface Daemon {
 	verify(ids: readonly TorrentId[]): Promise<void>;
 	/** Asks the trackers for more peers now. */
 	reannounce(ids: readonly TorrentId[]): Promise<void>;
+	/** Torrents that are waiting start in this order. */
+	moveInQueue(ids: readonly TorrentId[], to: QueueMove): Promise<void>;
 	setLabels(ids: readonly TorrentId[], labels: readonly string[]): Promise<void>;
 	/**
 	 * Answers before anything has moved. A move that fails later shows up as the Torrent's error.
@@ -63,4 +61,15 @@ export interface Daemon {
 	getOptions(ids: readonly TorrentId[]): Promise<readonly TorrentOptions[]>;
 	setOptions(ids: readonly TorrentId[], change: Partial<TorrentOptions>): Promise<void>;
 	getMagnetLinks(ids: readonly TorrentId[]): Promise<readonly string[]>;
+
+	getSettings(): Promise<DaemonSettings>;
+	changeSettings(change: Partial<DaemonSettings>): Promise<void>;
+	getStatistics(): Promise<Statistics>;
+	getGroups(): Promise<readonly BandwidthGroup[]>;
+	/** Adds a group, or changes the one with the same name. Groups cannot be removed. */
+	setGroup(group: BandwidthGroup): Promise<void>;
+	/** Whether peers can reach the Daemon. Asks a service of the Transmission project. */
+	isPortOpen(): Promise<boolean>;
+	/** Downloads the blocklist again. Returns the number of rules. */
+	updateBlocklist(): Promise<number>;
 }

@@ -108,6 +108,7 @@
 			groups={[
 				['torrent.rename', 'torrent.move', 'torrent.editTrackers'],
 				['torrent.reannounce', 'torrent.verify', 'torrent.copyMagnet'],
+				['torrent.queueTop', 'torrent.queueUp', 'torrent.queueDown', 'torrent.queueBottom'],
 				['torrent.remove', 'torrent.delete']
 			]}
 		/>

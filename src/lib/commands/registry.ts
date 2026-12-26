@@ -26,7 +26,9 @@ export class CommandRegistry<Id extends string> {
 	}
 
 	isEnabled(id: Id): boolean {
-		return this.get(id).isEnabled?.(this.#context) ?? true;
+		const command = this.get(id);
+		if (command.scope !== 'app' && !this.#context.navigation.isAtTorrents) return false;
+		return command.isEnabled?.(this.#context) ?? true;
 	}
 
 	async run(id: Id): Promise<void> {

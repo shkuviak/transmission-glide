@@ -6,7 +6,7 @@
 
 	interface Props {
 		title: string;
-		/** What the form is about, usually the name of a Torrent. */
+		/** What the form is about, such as the name of a Torrent. */
 		subject: string;
 		submitLabel: string;
 		canSubmit?: boolean;

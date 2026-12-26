@@ -58,6 +58,7 @@
 			title="Torrent"
 			facts={[
 				['Folder', torrent.folder],
+				['Queue position', String(torrent.queuePosition + 1)],
 				['Size', facts.totalSize === torrent.wantedSize ? null : formatSize(facts.totalSize)],
 				['Added', formatDate(torrent.addedAt)],
 				['Completed', facts.completedAt && formatDate(facts.completedAt)],

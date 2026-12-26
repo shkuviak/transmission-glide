@@ -1,19 +1,31 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
+	import { goto } from '$app/navigation';
+	import { resolve } from '$app/paths';
+	import { page } from '$app/state';
 	import '../app.css';
 	import favicon from '#lib/assets/favicon.svg';
 	import { browserStorage, createApp, rpcUrlFor, setApp } from '#lib/ui/app.ts';
+	import AppShell from '#lib/ui/AppShell.svelte';
 	import { belongsToControl } from '#lib/ui/keyboard.ts';
 	import type { LayoutProps } from './$types';
 
 	let { children }: LayoutProps = $props();
 
+	const navigation = {
+		get isAtTorrents() {
+			return page.route.id === '/';
+		},
+		goToTorrents: () => goto(resolve('/')),
+		goToSettings: () => goto(resolve('/settings'))
+	};
 	const app = setApp(
 		createApp({
 			rpcUrl: rpcUrlFor(location.pathname),
 			storage: browserStorage(),
 			// Only where it does not cover the list.
-			showDetails: matchMedia('(width >= 70rem)').matches
+			showDetails: matchMedia('(width >= 70rem)').matches,
+			navigation
 		})
 	);
 
@@ -39,4 +51,4 @@
 	onvisibilitychange={() => app.connection.setVisible(document.visibilityState === 'visible')}
 />
 
-{@render children()}
+<AppShell>{@render children()}</AppShell>

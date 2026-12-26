@@ -39,7 +39,8 @@ it('keeps only the options that torrents share', () => {
 		obeysGlobalLimits: true,
 		maxPeers: 60,
 		ratioLimit: 'global',
-		idleLimit: 30
+		idleLimit: 30,
+		group: ''
 	};
 	const common = commonOptions([options, { ...options, priority: 'high', idleLimit: 'never' }]);
 	expect(common).not.toHaveProperty('priority');

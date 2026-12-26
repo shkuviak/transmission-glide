@@ -1,3 +1,4 @@
+import type { BandwidthGroup } from '../domain/settings';
 import type { Torrent } from '../domain/torrent';
 
 export type Dialog =
@@ -9,6 +10,11 @@ export type Dialog =
 			/** Fixed when the dialog opens: what the user confirms is what happens. */
 			readonly torrents: readonly Torrent[];
 			readonly deleteFiles: boolean;
+	  }
+	| {
+			readonly kind: 'group';
+			/** Null for a new one. */
+			readonly group: BandwidthGroup | null;
 	  }
 	| { readonly kind: 'labels'; readonly torrents: readonly Torrent[] }
 	| { readonly kind: 'move'; readonly torrents: readonly Torrent[] }

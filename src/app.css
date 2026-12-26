@@ -83,6 +83,11 @@
 	--color-destructive-foreground: var(--destructive-foreground);
 }
 
+/* Native inputs and selects in forms and settings. */
+@utility field {
+	@apply h-8 rounded-lg border bg-popover px-2 outline-none user-invalid:border-destructive focus-visible:ring-3 focus-visible:ring-ring;
+}
+
 @layer base {
 	* {
 		border-color: var(--border);

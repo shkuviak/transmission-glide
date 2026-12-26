@@ -115,7 +115,8 @@ it('sends only the options the user changed', () => {
 		obeysGlobalLimits: true,
 		maxPeers: 60,
 		ratioLimit: 'global',
-		idleLimit: 'global'
+		idleLimit: 'global',
+		group: ''
 	};
 	const form = new OptionsForm([options, { ...options, priority: 'high' }]);
 	expect(form.get('priority')).toBeUndefined();

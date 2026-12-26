@@ -11,10 +11,7 @@
 
 <label class="grid gap-1.5">
 	<span class="text-muted-foreground">Priority</span>
-	<select
-		bind:value
-		class="h-8 rounded-lg border bg-popover px-2 outline-none focus-visible:ring-3 focus-visible:ring-ring"
-	>
+	<select bind:value class="field">
 		{#if value === undefined}<option value={undefined} disabled>Different values</option>{/if}
 		{#each PRIORITIES as priority (priority)}
 			<option value={priority}>{PRIORITY_NAMES[priority]}</option>

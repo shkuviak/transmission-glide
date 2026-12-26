@@ -20,6 +20,14 @@ _Avoid_: Selected, enabled
 The limits and priority of one Torrent, which take precedence over the Daemon's settings.
 _Avoid_: Torrent settings, properties
 
+**Slow mode**:
+A second pair of speed limits that replaces the normal ones while it is on, by hand or on a schedule. Transmission calls these alternative speed limits.
+_Avoid_: Turtle mode, alt speed
+
+**Bandwidth group**:
+A named speed limit that its Torrents share.
+_Avoid_: Category, label
+
 ### Torrent state
 
 **Stopped**:

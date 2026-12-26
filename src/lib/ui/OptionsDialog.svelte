@@ -17,8 +17,13 @@
 	let form = $state.raw<OptionsForm | null>(null);
 	let problem = $state<string | null>(null);
 
-	daemon.getOptions(ids).then(
-		(options) => (form = new OptionsForm(options)),
+	let groups = $state.raw<readonly string[]>([]);
+
+	Promise.all([daemon.getOptions(ids), daemon.getGroups()]).then(
+		([options, known]) => {
+			form = new OptionsForm(options);
+			groups = known.map((group) => group.name);
+		},
 		(error) => (problem = error instanceof Error ? error.message : String(error))
 	);
 
@@ -48,6 +53,21 @@
 		<fieldset class="min-w-0">
 			<legend class="mb-1.5 text-muted-foreground">Speed</legend>
 			<div class="divide-y rounded-lg bg-muted px-3">
+				{#if groups.length > 0}
+					<label class="flex min-h-11 items-center justify-between gap-3">
+						Bandwidth group
+						<select
+							class="field max-w-48"
+							bind:value={() => form?.get('group'), (group) => form?.set('group', group ?? '')}
+						>
+							{#if form.get('group') === undefined}
+								<option value={undefined} disabled>Different values</option>
+							{/if}
+							<option value="">None</option>
+							{#each groups as group (group)}<option value={group}>{group}</option>{/each}
+						</select>
+					</label>
+				{/if}
 				<LimitField
 					label="Download"
 					{...SPEED}
@@ -97,7 +117,7 @@
 			Most peers at once
 			<input
 				type="number"
-				class="h-8 w-24 rounded-lg border bg-popover px-2 text-right tabular-nums outline-none focus-visible:ring-3 focus-visible:ring-ring"
+				class="field w-24 text-right tabular-nums"
 				min="1"
 				max="65535"
 				required={form.get('maxPeers') !== undefined}

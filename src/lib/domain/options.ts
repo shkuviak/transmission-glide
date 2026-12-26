@@ -15,6 +15,8 @@ export interface TorrentOptions {
 	readonly ratioLimit: SeedLimit;
 	/** Minutes without traffic. */
 	readonly idleLimit: SeedLimit;
+	/** The name of the bandwidth group it belongs to, or empty. */
+	readonly group: string;
 }
 
 /** What several Torrents have in common. Options that differ are missing. */

@@ -1,3 +1,4 @@
+import type { QueueMove } from '../domain/settings';
 import type { Torrent } from '../domain/torrent';
 import type { Command, CommandContext } from './command';
 
@@ -18,6 +19,14 @@ const forOneTarget =
 	(condition: (torrent: Torrent) => boolean = () => true) =>
 	(context: CommandContext) =>
 		context.selection.targets.length === 1 && forTargets(condition)(context);
+
+const queueCommand = (to: QueueMove, title: string) =>
+	({
+		title,
+		scope: 'torrent',
+		isEnabled: forTargets(),
+		run: ({ torrents, selection }) => torrents.moveInQueue(ids(selection.targets), to)
+	}) as const satisfies Command;
 
 /** Every user action, once. Buttons, menus, shortcuts and the palette all read from here. */
 export const commands = {
@@ -104,6 +113,10 @@ export const commands = {
 		run: ({ torrents, selection: { targets } }) =>
 			torrents.verify(ids(targets.filter((torrent) => torrent.hasMetadata)))
 	},
+	'torrent.queueTop': queueCommand('top', 'Move to the top of the queue'),
+	'torrent.queueUp': queueCommand('up', 'Move up in the queue'),
+	'torrent.queueDown': queueCommand('down', 'Move down in the queue'),
+	'torrent.queueBottom': queueCommand('bottom', 'Move to the bottom of the queue'),
 	'torrent.copyMagnet': {
 		title: 'Copy magnet link',
 		scope: 'torrent',
@@ -146,12 +159,15 @@ export const commands = {
 		title: 'Search torrents',
 		shortcuts: ['/', 'Mod+f'],
 		scope: 'app',
-		run: ({ view }) => void view.searchRequests++
+		async run({ view, navigation }) {
+			await navigation.goToTorrents();
+			view.wantsSearch = true;
+		}
 	},
 	'list.showAll': {
 		title: 'Clear filters and search',
 		scope: 'app',
-		isEnabled: ({ view }) => view.isFiltered,
+		isEnabled: ({ view, navigation }) => view.isFiltered && navigation.isAtTorrents,
 		run: ({ view }) => view.showAll()
 	},
 	'list.next': {
@@ -193,11 +209,12 @@ export const commands = {
 		scope: 'list',
 		run: ({ selection }) => selection.selectAll()
 	},
-	'list.back': {
-		title: 'Clear selection, or close details',
+	'app.back': {
+		title: 'Go back, or clear the selection',
 		shortcuts: ['Escape'],
-		scope: 'list',
-		run({ selection, details }) {
+		scope: 'app',
+		run({ selection, details, navigation }) {
+			if (!navigation.isAtTorrents) return navigation.goToTorrents();
 			const showsDetails = details.isOpen && selection.current !== null;
 			if (showsDetails && selection.selected.length === 0) details.isOpen = false;
 			else selection.clear();
@@ -207,9 +224,23 @@ export const commands = {
 		title: 'Show or hide details',
 		shortcuts: ['Enter'],
 		scope: 'app',
+		isEnabled: ({ navigation }) => navigation.isAtTorrents,
 		run({ details }) {
 			details.isOpen = !details.isOpen;
 		}
+	},
+	'settings.open': {
+		title: 'Settings and statistics',
+		shortcuts: [','],
+		scope: 'app',
+		run: ({ navigation }) => navigation.goToSettings()
+	},
+	'settings.toggleSlowMode': {
+		title: 'Slow mode on or off',
+		shortcuts: ['s'],
+		scope: 'app',
+		isEnabled: ({ connection, settings }) => connection.isOnline && settings.value !== null,
+		run: ({ settings }) => settings.change({ isSlow: !settings.value?.isSlow })
 	},
 	'view.toggleCompact': {
 		title: 'Compact rows on or off',

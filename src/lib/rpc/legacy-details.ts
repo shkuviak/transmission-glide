@@ -180,6 +180,7 @@ export interface WireOptions {
 	seedRatioLimit: number;
 	seedIdleMode: number;
 	seedIdleLimit: number;
+	group: string;
 }
 export const OPTIONS_FIELDS = namesOf<WireOptions>({
 	bandwidthPriority: true,
@@ -192,7 +193,8 @@ export const OPTIONS_FIELDS = namesOf<WireOptions>({
 	seedRatioMode: true,
 	seedRatioLimit: true,
 	seedIdleMode: true,
-	seedIdleLimit: true
+	seedIdleLimit: true,
+	group: true
 });
 
 const LIMIT_GLOBAL = 0;
@@ -207,7 +209,8 @@ export function toOptions(wire: WireOptions): TorrentOptions {
 		obeysGlobalLimits: wire.honorsSessionLimits,
 		maxPeers: wire['peer-limit'],
 		ratioLimit: toSeedLimit(wire.seedRatioMode, wire.seedRatioLimit),
-		idleLimit: toSeedLimit(wire.seedIdleMode, wire.seedIdleLimit)
+		idleLimit: toSeedLimit(wire.seedIdleMode, wire.seedIdleLimit),
+		group: wire.group
 	};
 }
 
@@ -238,6 +241,7 @@ export function toWireOptions(change: Partial<TorrentOptions>): Partial<WireOpti
 		wire.seedIdleMode = toWireMode(change.idleLimit);
 		if (typeof change.idleLimit === 'number') wire.seedIdleLimit = change.idleLimit;
 	}
+	if (change.group !== undefined) wire.group = change.group;
 	return wire;
 }
 

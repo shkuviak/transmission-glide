@@ -18,6 +18,8 @@ function setup() {
 		verify: vi.fn(async () => {}),
 		reannounce: vi.fn(async () => {}),
 		setLabels: vi.fn(async () => {}),
+		moveInQueue: vi.fn(async () => {}),
+		syncTorrents: vi.fn(),
 		move: vi.fn(async () => {}),
 		rename: vi.fn(async () => {}),
 		getFiles: vi.fn(async (): Promise<TorrentFile[]> => []),

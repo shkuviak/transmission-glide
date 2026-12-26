@@ -16,11 +16,12 @@
 	import PrioritySelect from './PrioritySelect.svelte';
 
 	let { dialog }: { dialog: Extract<OpenDialog, { kind: 'add' }> } = $props();
-	const { connection, daemonStatus, dialogs, notices, preferences, torrents, view } = getApp();
+	const { connection, dialogs, notices, preferences, settings, torrents, view } = getApp();
 
 	const form = new AddForm(torrents, {
 		links: '',
-		folder: preferences.recentFolders[0] ?? daemonStatus.info?.downloadFolder ?? ''
+		folder: preferences.recentFolders[0] ?? settings.value?.downloadFolder ?? '',
+		start: settings.value?.startsAddedTorrents
 	});
 
 	// Dropping or pasting more while the sheet is open adds to what is already there.

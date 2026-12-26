@@ -1,4 +1,5 @@
 import { createContext } from 'svelte';
+import type { Navigation } from '../commands/command';
 import { commands } from '../commands/commands';
 import { CommandRegistry } from '../commands/registry';
 import type { Daemon } from '../rpc/daemon';
@@ -10,6 +11,7 @@ import { Dialogs } from '../state/dialogs.svelte';
 import { Notices } from '../state/notices.svelte';
 import { Preferences } from '../state/preferences.svelte';
 import { Selection } from '../state/selection.svelte';
+import { Settings } from '../state/settings.svelte';
 import { SpeedHistory } from '../state/speed-history.svelte';
 import { TorrentDetails } from '../state/torrent-details.svelte';
 import { TorrentStore } from '../state/torrent-store.svelte';
@@ -24,6 +26,11 @@ type FormDaemon = Pick<
 	| 'setOptions'
 	| 'getTrackerList'
 	| 'setTrackerList'
+	| 'getGroups'
+	| 'setGroup'
+	| 'getStatistics'
+	| 'isPortOpen'
+	| 'updateBlocklist'
 >;
 
 export type App = ReturnType<typeof createApp>;
@@ -35,13 +42,16 @@ interface AppOptions {
 	readonly storage: Storage | null;
 	/** Whether the detail pane starts open. */
 	readonly showDetails: boolean;
+	readonly navigation: Navigation;
 }
 
 /** Builds every layer and connects them. The only place that knows which parts are used. */
-export function createApp({ rpcUrl, storage, showDetails }: AppOptions) {
+export function createApp({ rpcUrl, storage, showDetails, navigation }: AppOptions) {
 	const daemon = createLegacyDaemon(createHttpTransport({ url: rpcUrl }));
 	const torrents = new TorrentStore(daemon);
-	const daemonStatus = new DaemonStatus(daemon);
+	const notices = new Notices();
+	const settings = new Settings(daemon, notices);
+	const daemonStatus = new DaemonStatus(daemon, settings);
 	const speeds = new SpeedHistory();
 	const preferences = new Preferences(storage);
 	const view = new TorrentView(torrents, preferences);
@@ -61,7 +71,9 @@ export function createApp({ rpcUrl, storage, showDetails }: AppOptions) {
 		details,
 		connection,
 		preferences,
-		notices: new Notices(),
+		notices,
+		settings,
+		navigation,
 		dialogs: new Dialogs(),
 		/** For requests whose answer nobody keeps, such as filling in a form. */
 		daemon: daemon as FormDaemon,

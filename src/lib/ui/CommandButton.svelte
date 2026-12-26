@@ -1,5 +1,6 @@
 <script lang="ts">
 	import type { Component, ComponentProps } from 'svelte';
+	import type { ClassValue } from 'svelte/elements';
 	import type { CommandId } from '../commands/commands';
 	import { getApp } from './app';
 	import { Button } from './kit/button';
@@ -11,9 +12,18 @@
 		/** Shown next to the icon; without it, the button is an icon with a tooltip. */
 		label?: string;
 		variant?: ComponentProps<typeof Button>['variant'];
-		class?: string;
+		class?: ClassValue;
+		/** For a Command that switches something on and off. */
+		pressed?: boolean;
 	}
-	let { command: id, icon: Icon, label, variant = 'ghost', class: className }: Props = $props();
+	let {
+		command: id,
+		icon: Icon,
+		label,
+		variant = 'ghost',
+		class: className,
+		pressed
+	}: Props = $props();
 
 	const { commands } = getApp();
 	const command = $derived(commands.get(id));
@@ -30,6 +40,7 @@
 		className
 	]}
 	aria-label={label === undefined ? command.title : undefined}
+	aria-pressed={pressed}
 	title={tooltip}
 	disabled={!commands.isEnabled(id)}
 	onclick={() => commands.run(id)}

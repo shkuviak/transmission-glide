@@ -8,18 +8,21 @@
 	import Globe from '@lucide/svelte/icons/globe';
 	import List from '@lucide/svelte/icons/list';
 	import Pause from '@lucide/svelte/icons/pause';
+	import Settings from '@lucide/svelte/icons/settings';
 	import Tag from '@lucide/svelte/icons/tag';
 	import TriangleAlert from '@lucide/svelte/icons/triangle-alert';
+	import Turtle from '@lucide/svelte/icons/turtle';
 	import Zap from '@lucide/svelte/icons/zap';
 	import type { Choice, StateFilter } from '../domain/filter';
 	import { formatSize } from '../domain/format';
 	import { getApp } from './app';
+	import CommandButton from './CommandButton.svelte';
 	import { STATE_FILTER_NAMES } from './names';
 	import SortSelect from './SortSelect.svelte';
 	import SpeedGraph from './SpeedGraph.svelte';
 
 	let { onchoose }: { onchoose: () => void } = $props();
-	const { daemonStatus, speeds, view } = getApp();
+	const { daemonStatus, settings, speeds, view } = getApp();
 
 	const STATE_ICONS: Record<StateFilter, typeof List> = {
 		all: List,
@@ -119,10 +122,20 @@
 			</span>
 		</div>
 	{/if}
-	{#if daemonStatus.info}
+	{#if daemonStatus.version !== null}
 		<div class="flex justify-between text-muted-foreground">
 			<span>Transmission</span>
-			<span>{daemonStatus.info.version}</span>
+			<span>{daemonStatus.version}</span>
 		</div>
 	{/if}
+	<div class="-mx-2 mt-1 flex gap-2">
+		<CommandButton
+			command="settings.toggleSlowMode"
+			icon={Turtle}
+			label="Slow"
+			pressed={settings.value?.isSlow ?? false}
+			class={['flex-1', settings.value?.isSlow && 'bg-accent dark:bg-accent']}
+		/>
+		<CommandButton command="settings.open" icon={Settings} label="Settings" class="flex-1" />
+	</div>
 </section>

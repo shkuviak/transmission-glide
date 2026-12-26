@@ -119,7 +119,8 @@ describe('options', () => {
 			seedRatioMode: 1,
 			seedRatioLimit: 2.5,
 			seedIdleMode: 2,
-			seedIdleLimit: 30
+			seedIdleLimit: 30,
+			group: 'films'
 		};
 		reply(wire);
 		const [options] = await daemon.getOptions(['h']);
@@ -130,7 +131,8 @@ describe('options', () => {
 			obeysGlobalLimits: true,
 			maxPeers: 60,
 			ratioLimit: 2.5,
-			idleLimit: 'never'
+			idleLimit: 'never',
+			group: 'films'
 		});
 		await daemon.setOptions(['h'], options ?? {});
 		const { uploadLimit: _off, seedIdleLimit: _never, ...rest } = wire;

@@ -2,7 +2,10 @@
 	import ListFilter from '@lucide/svelte/icons/list-filter';
 	import Zap from '@lucide/svelte/icons/zap';
 	import File from '@lucide/svelte/icons/file-down';
+	import Settings from '@lucide/svelte/icons/settings';
 	import { tick } from 'svelte';
+	import { goto } from '$app/navigation';
+	import { resolve } from '$app/paths';
 	import type { CommandId } from '../commands/commands';
 	import { createMatcher, NO_FILTER, type TorrentFilter } from '../domain/filter';
 	import type { Torrent } from '../domain/torrent';
@@ -10,9 +13,10 @@
 	import * as Command from './kit/command';
 	import * as Dialog from './kit/dialog';
 	import { shortcutText } from './keyboard';
+	import { SECTIONS, SETTINGS_SECTIONS } from './settings/sections';
 	import { plural, STATE_FILTER_NAMES, STATE_NAMES } from './names';
 
-	const { commands, dialogs, selection, torrents, view } = getApp();
+	const { commands, dialogs, navigation, selection, torrents, view } = getApp();
 	const MAX_TORRENTS = 8;
 
 	let query = $state('');
@@ -62,18 +66,25 @@
 		].filter((filter) => matches(filter.name))
 	);
 
+	const pages = $derived(
+		SETTINGS_SECTIONS.map((section) => ({ section, name: `Settings: ${SECTIONS[section].name}` }))
+			// Without a query, one Command leads to all of them.
+			.filter(({ name }) => words.length > 0 && matches(name))
+	);
+
 	/** Closes first: the action may open another dialog or move the focus. */
-	async function closeAnd(action: () => void) {
+	async function closeAnd(action: () => void | Promise<void>) {
 		hasRun = true;
 		dialogs.close();
 		await tick();
-		action();
+		await action();
 	}
 
 	const run = (id: CommandId) => closeAnd(() => void commands.run(id));
 
 	const show = (torrent: Torrent) =>
-		closeAnd(() => {
+		closeAnd(async () => {
+			await navigation.goToTorrents();
 			if (!view.visible.includes(torrent)) view.showAll();
 			selection.focus(torrent.id);
 			selection.revealRequests++;
@@ -131,12 +142,29 @@
 						{#each general as command (command.id)}{@render commandItem(command)}{/each}
 					</Command.Group>
 				{/if}
+				{#if pages.length > 0}
+					<Command.Group heading="Settings">
+						{#each pages as { section, name } (section)}
+							<Command.Item
+								value={name}
+								onSelect={() => closeAnd(() => goto(resolve('/settings/[section]', { section })))}
+							>
+								<Settings class="text-primary" aria-hidden="true" />
+								<span class="flex-1">{name}</span>
+							</Command.Item>
+						{/each}
+					</Command.Group>
+				{/if}
 				{#if filters.length > 0}
 					<Command.Group heading="Filters">
 						{#each filters as filter (filter.name)}
 							<Command.Item
 								value={filter.name}
-								onSelect={() => closeAnd(() => view.narrow(filter.change))}
+								onSelect={() =>
+									closeAnd(async () => {
+										await navigation.goToTorrents();
+										view.narrow(filter.change);
+									})}
 							>
 								<ListFilter class="text-primary" aria-hidden="true" />
 								<span class="min-w-0 flex-1 truncate">{filter.name}</span>
