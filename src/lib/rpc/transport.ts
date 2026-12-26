@@ -2,7 +2,7 @@ import { DaemonError } from './errors';
 
 /** Carries one JSON message to the Daemon and back. Knows nothing about its meaning. */
 export interface Transport {
-	send(message: unknown): Promise<unknown>;
+	send(message: unknown, options?: { timeoutMs?: number }): Promise<unknown>;
 	/** Changes whenever the Daemon restarts, and about once an hour. Null before first contact. */
 	readonly sessionId: string | null;
 }
@@ -24,7 +24,7 @@ export function createHttpTransport({
 	/** Until then the browser may be showing its password prompt, which a timeout would close. */
 	let hasAnswered = false;
 
-	async function post(body: string): Promise<Response> {
+	async function post(body: string, timeout: number): Promise<Response> {
 		const headers: Record<string, string> = { 'Content-Type': 'application/json' };
 		if (sessionId !== null) headers[SESSION_HEADER] = sessionId;
 		try {
@@ -32,7 +32,7 @@ export function createHttpTransport({
 				method: 'POST',
 				headers,
 				body,
-				signal: hasAnswered ? AbortSignal.timeout(timeoutMs) : null
+				signal: hasAnswered ? AbortSignal.timeout(timeout) : null
 			});
 		} catch (cause) {
 			throw new DaemonError('unreachable', 'The daemon did not answer.', { cause });
@@ -43,13 +43,13 @@ export function createHttpTransport({
 		get sessionId() {
 			return sessionId;
 		},
-		async send(message) {
+		async send(message, { timeoutMs: timeout = timeoutMs } = {}) {
 			const body = JSON.stringify(message);
-			let response = await post(body);
+			let response = await post(body, timeout);
 			if (response.status === 409) {
 				// CSRF protection: the refusal carries the id to use from now on.
 				sessionId = response.headers.get(SESSION_HEADER);
-				response = await post(body);
+				response = await post(body, timeout);
 			}
 			if (!response.ok) throw errorFor(response.status);
 			hasAnswered = true;

@@ -1,4 +1,5 @@
 import type { Torrent, TorrentId } from '../domain/torrent';
+import type { AddOptions, TorrentSource } from '../domain/torrent-source';
 
 /** Either the whole list, or what changed since the previous call. */
 export type TorrentSync =
@@ -8,6 +9,13 @@ export type TorrentSync =
 			readonly updated: readonly Torrent[];
 			readonly removed: readonly TorrentId[];
 	  };
+
+export interface AddResult {
+	readonly id: TorrentId;
+	readonly name: string;
+	/** The Daemon already had this Torrent, and left it unchanged. */
+	readonly isDuplicate: boolean;
+}
 
 export interface DaemonInfo {
 	readonly version: string;
@@ -24,4 +32,6 @@ export interface Daemon {
 	getFreeSpace(folder: string): Promise<number>;
 	start(ids: readonly TorrentId[]): Promise<void>;
 	stop(ids: readonly TorrentId[]): Promise<void>;
+	add(source: TorrentSource, options: AddOptions): Promise<AddResult>;
+	remove(ids: readonly TorrentId[], options: { deleteFiles: boolean }): Promise<void>;
 }

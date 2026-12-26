@@ -1,10 +1,11 @@
 import { createHash, randomBytes } from 'node:crypto';
 
 /** The disposable containers from compose.yaml. Tests must never talk to anything else. */
-export const DAEMON_URLS = {
-	local: 'http://127.0.0.1:19091',
-	served: 'http://127.0.0.1:19092'
-} as const;
+export const LOCAL_DAEMON_URL = 'http://127.0.0.1:19090';
+/** One for each worker, so that tests can run at the same time. */
+export const SERVED_DAEMON_URLS = [19091, 19092, 19093, 19094].map(
+	(port) => `http://127.0.0.1:${port}`
+);
 
 /** Prepares and inspects a daemon behind the app's back. */
 export class TestDaemon {
@@ -33,10 +34,15 @@ export class TestDaemon {
 	}
 
 	/** Adds a stopped torrent whose data exists nowhere, so it never transfers anything. */
-	async addTorrent(name: string, size = 5_000_000): Promise<string> {
-		const metainfo = createMetainfo(name, size);
-		const result = await this.rpc('torrent-add', { metainfo, paused: true });
+	async addTorrent(name: string, options: Record<string, unknown> = {}): Promise<string> {
+		const metainfo = createMetainfo(name).toString('base64');
+		const result = await this.rpc('torrent-add', { metainfo, paused: true, ...options });
 		return (result['torrent-added'] as { hashString: string }).hashString;
+	}
+
+	async names(): Promise<string[]> {
+		const { torrents } = await this.rpc('torrent-get', { fields: ['name'] });
+		return (torrents as { name: string }[]).map((torrent) => torrent.name).sort();
 	}
 
 	/** The wire's status number: 0 is stopped, 4 is downloading. */
@@ -54,7 +60,7 @@ export class TestDaemon {
 	}
 }
 
-function createMetainfo(name: string, size: number): string {
+export function createMetainfo(name: string, size = 5_000_000): Buffer {
 	const pieceLength = 1 << 20;
 	const pieces = Buffer.concat(
 		Array.from({ length: Math.ceil(size / pieceLength) }, () =>
@@ -69,5 +75,5 @@ function createMetainfo(name: string, size: number): string {
 		),
 		pieces,
 		Buffer.from('7:privatei1eee')
-	]).toString('base64');
+	]);
 }

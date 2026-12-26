@@ -42,6 +42,23 @@ _Avoid_: Failed (as a state)
 A hint that a Downloading or Seeding Torrent currently has no traffic. It is not a state.
 _Avoid_: Idle, stuck
 
+### List
+
+**Filter**:
+The choices that narrow the list: one state, label, tracker and folder at most, plus a search.
+_Avoid_: View, query
+
+**Current Torrent**:
+The one the keyboard is on.
+_Avoid_: Active, focused
+
+**Selection**:
+The Torrents explicitly picked for a Command. Hidden Torrents are never part of it.
+_Avoid_: Checked, marked
+
+**Target**:
+What a Command acts on: the Selection, or else the Current Torrent.
+
 ### Actions
 
 **Command**:

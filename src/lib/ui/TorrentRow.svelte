@@ -1,4 +1,5 @@
 <script lang="ts">
+	import Check from '@lucide/svelte/icons/check';
 	import {
 		formatPercent,
 		formatRatio,
@@ -6,25 +7,31 @@
 		formatSpeed,
 		formatTimeLeft
 	} from '../domain/format';
-	import { isStalled, type Torrent, type TorrentState } from '../domain/torrent';
+	import { isStalled, type Torrent } from '../domain/torrent';
 	import { getApp } from './app';
+	import { STATE_NAMES } from './names';
 	import ProgressRing from './ProgressRing.svelte';
 
-	let { torrent }: { torrent: Torrent } = $props();
-	const { commands, connection, selection } = getApp();
+	interface Props {
+		torrent: Torrent;
+		/** Position in the whole list, since only part of it is in the page. */
+		position: number;
+		count: number;
+		top: number;
+		height: number;
+	}
+	let { torrent, position, count, top, height }: Props = $props();
+	const { connection, preferences, selection, torrents } = getApp();
 
-	const STATE_NAMES: Record<TorrentState, string> = {
-		stopped: 'Stopped',
-		queued: 'Queued',
-		verifying: 'Verifying',
-		downloading: 'Downloading',
-		seeding: 'Seeding'
-	};
+	const LONG_PRESS_MS = 450;
 
+	const isSelected = $derived(selection.isSelected(torrent.id));
+	const isSelecting = $derived(selection.selected.length > 0);
 	const isCurrent = $derived(selection.current === torrent.id);
 	const summary = $derived.by(() => {
 		const state = STATE_NAMES[torrent.state] + (isStalled(torrent) ? ', stalled' : '');
 		if (!torrent.hasMetadata) return `${state} · waiting for file list`;
+		if (torrent.state === 'verifying') return `${state} · ${formatPercent(torrent.verifyProgress)}`;
 		const parts = [state];
 		if (torrent.progress < 1) {
 			parts.push(`${formatSize(torrent.downloadedSize)} of ${formatSize(torrent.wantedSize)}`);
@@ -37,39 +44,82 @@
 		return parts.join(' · ');
 	});
 
-	function select() {
-		selection.current = torrent.id;
+	let pressTimer: ReturnType<typeof setTimeout> | undefined;
+	let wasLongPress = false;
+
+	function handlePointerDown(event: PointerEvent) {
+		wasLongPress = false;
+		if (event.pointerType !== 'touch') return;
+		pressTimer = setTimeout(() => {
+			wasLongPress = true;
+			selection.toggle(torrent.id);
+		}, LONG_PRESS_MS);
 	}
 
-	function toggle() {
-		select();
-		void commands.run('torrent.toggle');
+	function handleClick(event: MouseEvent) {
+		if (wasLongPress) {
+			wasLongPress = false;
+			return;
+		}
+		const isTouch = event instanceof PointerEvent && event.pointerType === 'touch';
+		if (event.shiftKey) selection.extendTo(torrent.id);
+		else if (event.ctrlKey || event.metaKey) selection.toggleFromCurrent(torrent.id);
+		else if (isTouch && isSelecting) selection.toggle(torrent.id);
+		else selection.focus(torrent.id);
+	}
+
+	/** Acts on this Torrent alone, whatever is selected. */
+	function toggleRunning() {
+		void (torrent.state === 'stopped' ? torrents.start([torrent.id]) : torrents.stop([torrent.id]));
 	}
 </script>
 
 <li
-	data-torrent-row
+	data-torrent-row={torrent.id}
 	class={[
-		'relative flex items-center gap-3 px-3.5 after:absolute after:right-0 after:bottom-0 after:left-15 after:h-px after:bg-border last:after:hidden',
-		isCurrent ? 'bg-accent' : 'hover:bg-muted/50'
+		'group absolute inset-x-0 flex items-center gap-3 px-3.5 select-none after:absolute after:right-0 after:bottom-0 after:left-15 after:h-px after:bg-border',
+		isSelected ? 'bg-selected' : isCurrent ? 'bg-accent' : 'hover:bg-muted/50'
 	]}
+	style:top="{top}px"
+	style:height="{height}px"
+	aria-posinset={position}
+	aria-setsize={count}
 >
-	<ProgressRing {torrent} disabled={!connection.isOnline} onclick={toggle} />
+	<ProgressRing {torrent} disabled={!connection.isOnline} onclick={toggleRunning} />
 	<button
 		type="button"
-		class="flex min-w-0 flex-1 items-center gap-4 rounded-lg py-2.5 text-left outline-none focus-visible:ring-3 focus-visible:ring-ring"
+		data-select-torrent
+		class="flex h-full min-w-0 flex-1 touch-pan-y items-center gap-4 text-left outline-none focus-visible:ring-3 focus-visible:ring-ring focus-visible:ring-inset"
 		aria-current={isCurrent}
-		onclick={select}
+		aria-pressed={isSelected}
+		onclick={handleClick}
+		onpointerdown={handlePointerDown}
+		onpointerup={() => clearTimeout(pressTimer)}
+		onpointercancel={() => clearTimeout(pressTimer)}
+		onpointerleave={() => clearTimeout(pressTimer)}
+		oncontextmenu={(event) => {
+			if (wasLongPress) event.preventDefault();
+		}}
 	>
 		<span class="min-w-0 flex-1">
 			<span class="block truncate font-medium" title={torrent.name}>{torrent.name}</span>
-			{#if torrent.error !== null}
-				<span class="block truncate text-sm text-destructive">{torrent.error}</span>
-			{:else}
-				<span class="block truncate text-sm text-muted-foreground">{summary}</span>
+			{#if !preferences.compact}
+				<span
+					class={[
+						'block truncate text-sm',
+						torrent.error === null ? 'text-muted-foreground' : 'text-destructive'
+					]}
+				>
+					{torrent.error ?? summary}
+				</span>
 			{/if}
 		</span>
-		<span class="shrink-0 text-right text-sm text-muted-foreground tabular-nums">
+		<span
+			class={[
+				'shrink-0 text-right text-sm text-muted-foreground tabular-nums',
+				preferences.compact && 'flex gap-3'
+			]}
+		>
 			{#if torrent.downloadSpeed > 0}
 				<span class="block text-primary">
 					<span class="sr-only">Downloading at</span>
@@ -87,5 +137,19 @@
 				</span>
 			{/if}
 		</span>
+	</button>
+	<button
+		type="button"
+		class={[
+			'grid size-5.5 shrink-0 place-items-center rounded-full border-[1.5px] outline-none after:absolute after:size-9 focus-visible:opacity-100 focus-visible:ring-3 focus-visible:ring-ring',
+			isSelected ? 'border-primary bg-primary text-primary-foreground' : 'border-muted-foreground',
+			!isSelecting && 'opacity-0 group-hover:opacity-100 pointer-coarse:hidden'
+		]}
+		aria-label="Select {torrent.name}"
+		aria-pressed={isSelected}
+		onclick={(event) =>
+			event.shiftKey ? selection.extendTo(torrent.id) : selection.toggle(torrent.id)}
+	>
+		{#if isSelected}<Check class="size-3.5" strokeWidth={3} aria-hidden="true" />{/if}
 	</button>
 </li>

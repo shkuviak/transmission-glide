@@ -12,6 +12,8 @@ function setup() {
 	const daemon = {
 		start: vi.fn(async () => {}),
 		stop: vi.fn(async () => {}),
+		add: vi.fn(async () => ({ id: 'n', name: 'new', isDuplicate: false })),
+		remove: vi.fn(async () => {}),
 		getTorrents: vi.fn(async (): Promise<Torrent[]> => [])
 	};
 	const store = new TorrentStore(daemon);
@@ -49,6 +51,25 @@ describe('apply', () => {
 		flushSync();
 		expect(seen).toEqual(['a:renamed']);
 		stop();
+	});
+});
+
+describe('add and remove', () => {
+	it('shows a new torrent without waiting for the next poll', async () => {
+		const { daemon, store } = setup();
+		daemon.getTorrents.mockResolvedValue([aTorrent({ id: 'n' })]);
+		const options = { folder: '/', labels: [], priority: 'normal', start: true } as const;
+		await store.add({ kind: 'link', url: 'magnet:?x' }, options);
+		expect(store.get('n')).toBeDefined();
+	});
+
+	it('keeps torrents until the daemon confirms their removal', async () => {
+		const { daemon, store } = setup();
+		daemon.remove.mockRejectedValueOnce(new DaemonError('unreachable', 'gone'));
+		await expect(store.remove(['a'], { deleteFiles: false })).rejects.toThrow();
+		expect(idsOf(store)).toEqual(['a', 'b']);
+		await store.remove(['a'], { deleteFiles: false });
+		expect(idsOf(store)).toEqual(['b']);
 	});
 });
 

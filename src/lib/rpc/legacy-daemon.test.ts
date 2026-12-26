@@ -155,6 +155,39 @@ describe('actions', () => {
 		expect(requests).toEqual([]);
 	});
 
+	it('adds a file with its options and reports duplicates', async () => {
+		answers = [{ args: { 'torrent-duplicate': { id: 3, hashString: 'hash-3', name: 'debian' } } }];
+		const result = await setup().add(
+			{ kind: 'file', content: new Uint8Array([104, 105]), unwanted: [1] },
+			{ folder: '/iso', labels: ['linux'], priority: 'high', start: false }
+		);
+		expect(result).toEqual({ id: 'hash-3', name: 'debian', isDuplicate: true });
+		expect(requests).toEqual([
+			{
+				method: 'torrent-add',
+				arguments: {
+					metainfo: 'aGk=',
+					'files-unwanted': [1],
+					'download-dir': '/iso',
+					labels: ['linux'],
+					bandwidthPriority: 1,
+					paused: true
+				}
+			}
+		]);
+	});
+
+	it('deletes files only when asked', async () => {
+		const daemon = setup();
+		await daemon.remove(['a'], { deleteFiles: false });
+		await daemon.remove(['b'], { deleteFiles: true });
+		await daemon.remove([], { deleteFiles: true });
+		expect(requests.map((request) => request.arguments)).toEqual([
+			{ ids: ['a'], 'delete-local-data': false },
+			{ ids: ['b'], 'delete-local-data': true }
+		]);
+	});
+
 	it('passes on the reason for a refusal', async () => {
 		answers = [{ result: 'no such torrent' }];
 		await expect(setup().start(['x'])).rejects.toMatchObject({

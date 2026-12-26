@@ -3,6 +3,7 @@ import { shortcutOf, type KeyPress } from './shortcut';
 
 /** The one place that runs Commands, so that checks and error reporting are never skipped. */
 export class CommandRegistry<Id extends string> {
+	readonly ids: readonly Id[];
 	readonly #commands: Readonly<Record<Id, Command>>;
 	readonly #context: CommandContext;
 	readonly #byShortcut = new Map<string, Id>();
@@ -10,11 +11,13 @@ export class CommandRegistry<Id extends string> {
 	constructor(commands: Readonly<Record<Id, Command>>, context: CommandContext) {
 		this.#commands = commands;
 		this.#context = context;
-		for (const id of Object.keys(commands) as Id[]) {
-			const { shortcut } = commands[id];
-			if (shortcut === undefined) continue;
-			if (this.#byShortcut.has(shortcut)) throw new Error(`Shortcut "${shortcut}" is used twice.`);
-			this.#byShortcut.set(shortcut, id);
+		this.ids = Object.keys(commands) as Id[];
+		for (const id of this.ids) {
+			for (const shortcut of commands[id].shortcuts ?? []) {
+				if (this.#byShortcut.has(shortcut))
+					throw new Error(`Shortcut "${shortcut}" is used twice.`);
+				this.#byShortcut.set(shortcut, id);
+			}
 		}
 	}
 

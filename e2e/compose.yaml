@@ -14,18 +14,27 @@ x-daemon: &daemon
       --allowed,
       '*'
     ]
-  # Nothing is worth saving, so do not wait for a clean shutdown.
-  stop_signal: SIGKILL
+  # Without this, stopping takes ten seconds: the daemon cannot run as the first process.
+  init: true
   environment:
     TRANSMISSION_WEB_HOME: /web
   tmpfs:
     - /config
     - /downloads
+# The ports are listed in test-daemon.ts.
 services:
-  # One daemon per Playwright project, so that they can run at the same time.
   local:
     <<: *daemon
+    ports: ['127.0.0.1:19090:9091']
+  served-0:
+    <<: *daemon
     ports: ['127.0.0.1:19091:9091']
-  served:
+  served-1:
     <<: *daemon
     ports: ['127.0.0.1:19092:9091']
+  served-2:
+    <<: *daemon
+    ports: ['127.0.0.1:19093:9091']
+  served-3:
+    <<: *daemon
+    ports: ['127.0.0.1:19094:9091']

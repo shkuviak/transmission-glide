@@ -5,17 +5,20 @@ import { DaemonError } from '../rpc/errors';
 import { Connection } from '../state/connection.svelte';
 import { Notices } from '../state/notices.svelte';
 import { Preferences } from '../state/preferences.svelte';
+import { Dialogs } from '../state/dialogs.svelte';
 import { Selection } from '../state/selection.svelte';
 import { TorrentStore } from '../state/torrent-store.svelte';
+import { TorrentView } from '../state/torrent-view.svelte';
 import { commands } from './commands';
 import { CommandRegistry } from './registry';
-import { shortcutOf } from './shortcut';
+import { describeShortcut, shortcutOf } from './shortcut';
 
 const press = (key: string, modifiers = {}) => ({
 	key,
 	ctrlKey: false,
 	metaKey: false,
 	altKey: false,
+	shiftKey: false,
 	...modifiers
 });
 
@@ -25,13 +28,17 @@ async function setup(state: TorrentState = 'stopped') {
 	const daemon = {
 		start: vi.fn(async () => {}),
 		stop: vi.fn(async () => {}),
+		add: vi.fn(),
+		remove: vi.fn(async () => {}),
 		getTorrents: vi.fn(async () => [])
 	};
 	const torrents = new TorrentStore(daemon);
 	torrents.apply({ kind: 'full', torrents: [aTorrent({ id: 'a', state })] });
 	const connection = new Connection(async () => {});
 	await connection.pollNow();
-	const selection = new Selection(torrents);
+	const preferences = new Preferences(null);
+	const view = new TorrentView(torrents, preferences);
+	const selection = new Selection(view);
 	selection.current = 'a';
 	const notices = new Notices();
 	const context = {
@@ -39,7 +46,9 @@ async function setup(state: TorrentState = 'stopped') {
 		connection,
 		selection,
 		notices,
-		preferences: new Preferences(null)
+		preferences,
+		view,
+		dialogs: new Dialogs()
 	};
 	return { daemon, context, registry: new CommandRegistry(commands, context) };
 }
@@ -59,6 +68,17 @@ describe('torrent commands', () => {
 		const { registry } = await setup('stopped');
 		expect(registry.isEnabled('torrent.start')).toBe(true);
 		expect(registry.isEnabled('torrent.stop')).toBe(false);
+	});
+
+	it('asks before removing, and only opens the dialog', async () => {
+		const { context, daemon, registry } = await setup();
+		await registry.run('torrent.delete');
+		expect(context.dialogs.current).toMatchObject({
+			kind: 'remove',
+			deleteFiles: true,
+			torrents: [{ id: 'a' }]
+		});
+		expect(daemon.remove).not.toHaveBeenCalled();
 	});
 
 	it('does nothing without a target or a connection', async () => {
@@ -91,7 +111,7 @@ describe('CommandRegistry', () => {
 
 	it('refuses two commands with the same shortcut', async () => {
 		const { context } = await setup();
-		const command = { title: '', shortcut: 'x', run() {} };
+		const command = { title: '', shortcuts: ['x'], scope: 'app', run() {} } as const;
 		expect(() => new CommandRegistry({ one: command, two: command }, context)).toThrow(
 			'used twice'
 		);
@@ -104,4 +124,13 @@ it('names key presses', () => {
 	expect(shortcutOf(press('k', { metaKey: true }))).toBe('Mod+k');
 	expect(shortcutOf(press('x', { altKey: true }))).toBeNull();
 	expect(shortcutOf(press('Shift'))).toBeNull();
+	expect(shortcutOf(press('J', { shiftKey: true }))).toBe('J');
+	expect(shortcutOf(press('ArrowDown', { shiftKey: true }))).toBe('Shift+ArrowDown');
+});
+
+it('describes shortcuts', () => {
+	expect(describeShortcut('Mod+k', false)).toBe('Ctrl K');
+	expect(describeShortcut('Mod+k', true)).toBe('⌘ K');
+	expect(describeShortcut('j', false)).toBe('j');
+	expect(describeShortcut('Shift+ArrowDown', false)).toBe('Shift ↓');
 });

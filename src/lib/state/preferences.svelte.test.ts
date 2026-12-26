@@ -21,3 +21,10 @@ it('works without storage', () => {
 	preferences.theme = 'light';
 	expect(preferences.theme).toBe('light');
 });
+
+it('remembers recent folders, latest first and without repeats', () => {
+	const storage = memory();
+	const preferences = new Preferences(storage);
+	for (const folder of ['/a', '/b', '/a']) preferences.rememberFolder(folder);
+	expect(new Preferences(storage).recentFolders).toEqual(['/a', '/b']);
+});

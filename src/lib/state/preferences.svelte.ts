@@ -1,37 +1,87 @@
+import { SORT_KEYS, type SortKey } from '../domain/arrange';
+
 export type Theme = 'system' | 'light' | 'dark';
 
 /** Also read by src/app.html, which applies the theme before the first paint. */
 const STORAGE_KEY = 'preferences';
+const MAX_RECENT_FOLDERS = 8;
+
+type PreferenceStorage = Pick<Storage, 'getItem' | 'setItem'>;
+
+interface Values {
+	readonly theme: Theme;
+	readonly sort: SortKey;
+	readonly compact: boolean;
+	/** Folders used when adding Torrents, latest first. */
+	readonly recentFolders: readonly string[];
+}
 
 /** Choices kept in this browser only. */
 export class Preferences {
-	#theme = $state<Theme>('system');
-	readonly #storage: Pick<Storage, 'getItem' | 'setItem'> | null;
+	#values = $state.raw<Values>(sanitize(null));
+	readonly #storage: PreferenceStorage | null;
 
-	constructor(storage: Pick<Storage, 'getItem' | 'setItem'> | null) {
+	constructor(storage: PreferenceStorage | null) {
 		this.#storage = storage;
-		this.#theme = readTheme(storage);
+		this.#values = load(storage);
 	}
 
 	get theme(): Theme {
-		return this.#theme;
+		return this.#values.theme;
+	}
+	set theme(theme: Theme) {
+		this.#update({ theme });
 	}
 
-	set theme(theme: Theme) {
-		this.#theme = theme;
+	get sort(): SortKey {
+		return this.#values.sort;
+	}
+	set sort(sort: SortKey) {
+		this.#update({ sort });
+	}
+
+	get compact(): boolean {
+		return this.#values.compact;
+	}
+	set compact(compact: boolean) {
+		this.#update({ compact });
+	}
+
+	get recentFolders(): readonly string[] {
+		return this.#values.recentFolders;
+	}
+	rememberFolder(folder: string): void {
+		const others = this.recentFolders.filter((other) => other !== folder);
+		this.#update({ recentFolders: [folder, ...others].slice(0, MAX_RECENT_FOLDERS) });
+	}
+
+	#update(change: Partial<Values>): void {
+		this.#values = { ...this.#values, ...change };
 		try {
-			this.#storage?.setItem(STORAGE_KEY, JSON.stringify({ theme }));
+			this.#storage?.setItem(STORAGE_KEY, JSON.stringify(this.#values));
 		} catch {
 			// Storage can be full or blocked; the choice then lasts until reload.
 		}
 	}
 }
 
-function readTheme(storage: Pick<Storage, 'getItem'> | null): Theme {
+function load(storage: PreferenceStorage | null): Values {
 	try {
-		const { theme } = JSON.parse(storage?.getItem(STORAGE_KEY) ?? '{}');
-		return theme === 'light' || theme === 'dark' ? theme : 'system';
+		return sanitize(JSON.parse(storage?.getItem(STORAGE_KEY) ?? 'null'));
 	} catch {
-		return 'system';
+		return sanitize(null);
 	}
+}
+
+/** Stored values may come from another version, or have been edited. */
+function sanitize(stored: Partial<Record<keyof Values, unknown>> | null): Values {
+	const { theme, sort, compact, recentFolders } = stored ?? {};
+	return {
+		theme: theme === 'light' || theme === 'dark' ? theme : 'system',
+		sort: SORT_KEYS.find((key) => key === sort) ?? 'state',
+		compact: compact === true,
+		recentFolders: Array.isArray(recentFolders)
+			? recentFolders.filter((folder) => typeof folder === 'string')
+			: []
+	};
 }

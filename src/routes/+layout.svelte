@@ -19,7 +19,7 @@
 	});
 
 	function handleKeydown(event: KeyboardEvent) {
-		if (event.defaultPrevented || belongsToControl(event)) return;
+		if (event.defaultPrevented || app.dialogs.current !== null || belongsToControl(event)) return;
 		if (app.commands.runShortcut(event)) event.preventDefault();
 	}
 </script>

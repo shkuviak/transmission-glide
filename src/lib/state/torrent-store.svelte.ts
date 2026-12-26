@@ -1,6 +1,9 @@
 import { SvelteMap } from 'svelte/reactivity';
 import { stateAfterStart, type Torrent, type TorrentId } from '../domain/torrent';
-import type { Daemon, TorrentSync } from '../rpc/daemon';
+import type { AddOptions, TorrentSource } from '../domain/torrent-source';
+import type { AddResult, Daemon, TorrentSync } from '../rpc/daemon';
+
+type TorrentDaemon = Pick<Daemon, 'getTorrents' | 'start' | 'stop' | 'add' | 'remove'>;
 
 type Change = Partial<Torrent>;
 
@@ -9,7 +12,7 @@ type Change = Partial<Torrent>;
  * changes we have asked for but not seen confirmed.
  */
 export class TorrentStore {
-	readonly #daemon: Pick<Daemon, 'getTorrents' | 'start' | 'stop'>;
+	readonly #daemon: TorrentDaemon;
 	/** Keyed so that a changed Torrent only touches what displays that Torrent. */
 	readonly #reported = new SvelteMap<TorrentId, Torrent>();
 	readonly #expected = new SvelteMap<TorrentId, Change>();
@@ -18,7 +21,7 @@ export class TorrentStore {
 		[...this.#reported.values()].map((torrent) => this.#withExpected(torrent))
 	);
 
-	constructor(daemon: Pick<Daemon, 'getTorrents' | 'start' | 'stop'>) {
+	constructor(daemon: TorrentDaemon) {
 		this.#daemon = daemon;
 	}
 
@@ -55,6 +58,18 @@ export class TorrentStore {
 			() => ({ state: 'stopped', downloadSpeed: 0, uploadSpeed: 0, secondsLeft: null }),
 			() => this.#daemon.stop(ids)
 		);
+	}
+
+	async add(source: TorrentSource, options: AddOptions): Promise<AddResult> {
+		const result = await this.#daemon.add(source, options);
+		this.#report(await this.#daemon.getTorrents([result.id]));
+		return result;
+	}
+
+	/** Not optimistic: nothing disappears before the Daemon has confirmed. */
+	async remove(ids: readonly TorrentId[], options: { deleteFiles: boolean }): Promise<void> {
+		await this.#daemon.remove(ids, options);
+		for (const id of ids) this.#reported.delete(id);
 	}
 
 	/** Shows a change at once, and drops it when the Daemon confirms or refuses. */

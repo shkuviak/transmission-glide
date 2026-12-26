@@ -33,7 +33,7 @@
 <button
 	type="button"
 	class={[
-		'relative grid size-8.5 shrink-0 place-items-center rounded-full outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring disabled:pointer-events-none',
+		'relative grid size-8 shrink-0 place-items-center rounded-full outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring disabled:pointer-events-none',
 		torrent.error === null ? appearance.color : 'text-destructive'
 	]}
 	aria-label="{action} {torrent.name}"

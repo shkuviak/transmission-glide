@@ -1,4 +1,6 @@
 import type { TorrentId } from '../domain/torrent';
+import type { Priority } from '../domain/torrent-source';
+import { toBase64 } from './base64';
 import type { Daemon, TorrentSync } from './daemon';
 import { DaemonError } from './errors';
 import { toTorrent, WIRE_FIELDS, type WireTorrent } from './legacy-torrent';
@@ -8,6 +10,10 @@ import type { Transport } from './transport';
 const DELTA_WINDOW_MS = 45_000;
 /** Refetch everything now and then, in case a delta was ever missed. */
 const FULL_SYNC_INTERVAL_MS = 5 * 60_000;
+/** The Daemon downloads a linked .torrent file before it answers. */
+const ADD_TIMEOUT_MS = 120_000;
+
+const PRIORITIES: Record<Priority, number> = { low: -1, normal: 0, high: 1 };
 
 /** Speaks the protocol of Transmission 4.0.x, which 4.1 deprecates (docs/adr/0002). */
 export function createLegacyDaemon(transport: Transport, now: () => number = Date.now): Daemon {
@@ -19,9 +25,10 @@ export function createLegacyDaemon(transport: Transport, now: () => number = Dat
 
 	async function call(
 		method: string,
-		args: Record<string, unknown> = {}
+		args: Record<string, unknown> = {},
+		options?: { timeoutMs: number }
 	): Promise<Record<string, unknown>> {
-		const response = await transport.send({ method, arguments: args });
+		const response = await transport.send({ method, arguments: args }, options);
 		if (!isRecord(response) || typeof response.result !== 'string') {
 			throw new DaemonError('protocol', 'The daemon sent an unexpected answer.');
 		}
@@ -99,6 +106,37 @@ export function createLegacyDaemon(transport: Transport, now: () => number = Dat
 
 		async stop(ids) {
 			if (ids.length > 0) await call('torrent-stop', { ids });
+		},
+
+		async remove(ids, { deleteFiles }) {
+			if (ids.length === 0) return;
+			await call('torrent-remove', { ids, 'delete-local-data': deleteFiles });
+		},
+
+		async add(source, { folder, labels, priority, start }) {
+			const result = await call(
+				'torrent-add',
+				{
+					...(source.kind === 'link'
+						? { filename: source.url }
+						: { metainfo: toBase64(source.content), 'files-unwanted': source.unwanted }),
+					'download-dir': folder,
+					labels,
+					bandwidthPriority: PRIORITIES[priority],
+					paused: !start
+				},
+				{ timeoutMs: ADD_TIMEOUT_MS }
+			);
+			const duplicate = result['torrent-duplicate'];
+			const torrent = duplicate ?? result['torrent-added'];
+			if (!isRecord(torrent)) {
+				throw new DaemonError('protocol', 'The daemon sent an unexpected answer.');
+			}
+			return {
+				id: String(torrent.hashString),
+				name: String(torrent.name),
+				isDuplicate: duplicate !== undefined
+			};
 		}
 	};
 }

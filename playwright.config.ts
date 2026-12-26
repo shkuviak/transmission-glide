@@ -1,30 +1,32 @@
 import { defineConfig, devices } from '@playwright/test';
 import type { ProjectOptions } from './e2e/fixtures';
-import { DAEMON_URLS } from './e2e/test-daemon';
+import { LOCAL_DAEMON_URL, SERVED_DAEMON_URLS } from './e2e/test-daemon';
 
-const LOCAL_URL = 'http://localhost:14173';
+const LOCAL_SERVER = 'http://localhost:14173/';
 
-// The same tests run against both ways of serving the app (docs/adr/0001).
 export default defineConfig<ProjectOptions>({
 	testDir: 'e2e',
 	globalSetup: './e2e/start-daemons.ts',
-	// One worker per project: tests of the same project share a daemon.
-	workers: 2,
-	fullyParallel: false,
+	workers: SERVED_DAEMON_URLS.length,
 	forbidOnly: true,
 	use: { ...devices['Desktop Chrome'], channel: 'chrome', trace: 'retain-on-failure' },
+	// Both ways of serving the app (docs/adr/0001). The local server only differs in how it reaches
+	// the daemon, so it runs the basic tests.
 	projects: [
-		{ name: 'local server', use: { baseURL: `${LOCAL_URL}/`, daemonUrl: DAEMON_URLS.local } },
 		{
-			name: 'served by the daemon',
-			use: { baseURL: `${DAEMON_URLS.served}/transmission/web/`, daemonUrl: DAEMON_URLS.served }
-		}
+			name: 'local server',
+			testMatch: 'foundation.test.ts',
+			// These tests share one daemon.
+			fullyParallel: false,
+			use: { localServer: LOCAL_SERVER }
+		},
+		{ name: 'served by the daemon', fullyParallel: true }
 	],
 	webServer: {
 		// The lock would stop the tests while `pnpm start` is running.
 		command: 'pnpm vite preview --port 14173 --strictPort --bypass-lock',
-		url: LOCAL_URL,
+		url: LOCAL_SERVER,
 		// Set here so that a developer's .env can never point the tests at a real daemon.
-		env: { DAEMON_URL: DAEMON_URLS.local }
+		env: { DAEMON_URL: LOCAL_DAEMON_URL }
 	}
 });
