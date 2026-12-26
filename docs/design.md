@@ -1,0 +1,44 @@
+# Design
+
+What we agreed to build. Terms are defined in [GLOSSARY.md](../GLOSSARY.md); the reasons behind the larger choices are in [adr/](adr/).
+
+## Scope
+
+Replaces the Transmission web UI on a NAS, for one user and one Daemon, in English. Out of scope for v1: Unix sockets, several Daemons, RSS, creating torrents, browsing server folders, CI.
+
+## Main screen
+
+Chosen from three prototypes (branch `prototype/main-screen`): **A, three panes**, plus two ideas from B.
+
+- Sidebar: state filters (plus Active, Stalled, Error), labels, trackers, folders; speed graphs and free space at the bottom.
+- List: two-line rows with a progress ring that also starts and stops the Torrent, a compact option and a sort menu. Torrents with an Error are grouped first under "Needs attention".
+- Detail pane: Overview, Files, Peers, Trackers. Peers and trackers are polled only while their tab is open. Per-torrent limits sit in an Options sheet.
+- Narrow screens: details overlay the list; on phones the sidebar slides in and details become a sheet.
+- iOS-inspired in type, spacing, grouped lists and motion. Translucency only on the sidebar, toolbar and palette. Light and dark follow the system.
+
+## Behaviour
+
+- **Filters**: one choice per group; groups and search combine with "and". Torrents hidden by a filter are deselected.
+- **Selection**: click, Shift, Ctrl/Cmd, `x`, select all, long-press on touch.
+- **Palette** (`Ctrl/Cmd+K`): Commands, Torrents, filters and labels, settings pages. Commands for the selection come first.
+- **Shortcuts**: `j`/`k` or arrows, `x`, `Space` start/stop, `Enter` details, `/` search, `a` add, `#` remove, `?` help. Not customisable.
+- **Removal**: Remove and Delete with files are separate and always confirmed with a count; the second also shows total size.
+- **Adding**: one sheet for several files, magnets and URLs, also by drop or paste anywhere. Folder with recents and free space, labels, priority, start immediately. Files can be chosen before adding a `.torrent`. Duplicates are reported, not errors.
+- **Optimistic updates** for start, stop, priorities and labels, rolled back with a toast on failure. Never for Remove, Delete with files or moves.
+- **Settings**: everything the API can change, saved immediately with undo, except remote access and Daemon shutdown.
+- **Preferences** (theme, density, sort, recent folders) stay in the browser.
+- **Polling**: every 2 seconds while visible, slower when hidden, delta updates with periodic full refreshes. If the Daemon disappears, keep the last data dimmed under a "Reconnecting" banner with Commands disabled.
+- **Scale**: smooth at 2,000 Torrents, usable at 10,000.
+- Notifications and `magnet:` handling appear only over HTTPS or on `localhost`.
+
+## Quality
+
+Unit tests for `domain`, `rpc`, `state` and `commands`; Playwright end-to-end tests and accessibility checks against a disposable 4.0.5 container, **never a real Daemon**. One local command runs everything.
+
+## Stages
+
+1. Foundation: layers, adapter, polling, Command registry, tests, app shell, theme
+2. Daily use: list, filters, search, selection, start/stop/remove, add, palette, shortcuts
+3. Details: tabs, file selection, tracker editing, labels, move and rename
+4. Settings: Daemon settings, queue, bandwidth groups, statistics
+5. Polish: mobile, motion, notifications, performance at 10,000 Torrents
