@@ -19,6 +19,16 @@ export class Notices {
 		this.#add('error', message);
 	}
 
+	/** Runs something and tells the user when it fails. */
+	async guard(what: string, action: () => void | Promise<void>): Promise<void> {
+		try {
+			await action();
+		} catch (error) {
+			const reason = error instanceof Error ? error.message : String(error);
+			this.error(`${what} failed. ${reason}`);
+		}
+	}
+
 	dismiss(id: number): void {
 		this.list = this.list.filter((notice) => notice.id !== id);
 	}

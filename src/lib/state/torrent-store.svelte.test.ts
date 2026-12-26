@@ -1,5 +1,6 @@
 import { flushSync } from 'svelte';
 import { describe, expect, it, vi } from 'vitest';
+import type { TorrentFile } from '../domain/files';
 import type { Torrent } from '../domain/torrent';
 import { aTorrent } from '../domain/torrent-fixture';
 import { DaemonError } from '../rpc/errors';
@@ -14,6 +15,12 @@ function setup() {
 		stop: vi.fn(async () => {}),
 		add: vi.fn(async () => ({ id: 'n', name: 'new', isDuplicate: false })),
 		remove: vi.fn(async () => {}),
+		verify: vi.fn(async () => {}),
+		reannounce: vi.fn(async () => {}),
+		setLabels: vi.fn(async () => {}),
+		move: vi.fn(async () => {}),
+		rename: vi.fn(async () => {}),
+		getFiles: vi.fn(async (): Promise<TorrentFile[]> => []),
 		getTorrents: vi.fn(async (): Promise<Torrent[]> => [])
 	};
 	const store = new TorrentStore(daemon);
@@ -102,5 +109,47 @@ describe('start and stop', () => {
 		releaseStop();
 		await stopped;
 		expect(store.get('a')?.state).toBe('downloading');
+	});
+});
+
+describe('labels', () => {
+	it('edits the labels of each torrent on its own', async () => {
+		const { daemon, store } = setup();
+		const labelled = { ...b, labels: ['linux', 'old'] };
+		store.apply({ kind: 'delta', updated: [labelled], removed: [] });
+		const done = store.editLabels(['a', 'b'], { add: ['new'], remove: ['old'] });
+		expect(store.get('b')?.labels).toEqual(['linux', 'new']);
+		await done;
+		expect(daemon.setLabels.mock.calls).toEqual([
+			[['a'], ['new']],
+			[['b'], ['linux', 'new']]
+		]);
+	});
+
+	it('does not hide another change that is still pending', async () => {
+		const { daemon, store } = setup();
+		daemon.stop.mockReturnValue(new Promise(() => {}));
+		void store.stop(['a']);
+		const labelled = store.editLabels(['a'], { add: ['new'], remove: [] });
+		expect(store.get('a')).toMatchObject({ state: 'stopped', labels: ['new'] });
+		await labelled;
+		expect(store.get('a')?.state).toBe('stopped');
+	});
+});
+
+describe('rename', () => {
+	const file = { index: 0, size: 1, downloadedSize: 0, wanted: true, priority: 'normal' } as const;
+
+	it('renames the topmost folder when no path is given', async () => {
+		const { daemon, store } = setup();
+		daemon.getFiles.mockResolvedValue([{ ...file, path: 'show/e1.mkv' }]);
+		await store.rename('a', 'series');
+		expect(daemon.rename).toHaveBeenCalledWith('a', 'show', 'series');
+	});
+
+	it('refuses while the files are unknown', async () => {
+		const { daemon, store } = setup();
+		await expect(store.rename('a', 'series')).rejects.toThrow();
+		expect(daemon.rename).not.toHaveBeenCalled();
 	});
 });

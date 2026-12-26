@@ -32,12 +32,7 @@ export class CommandRegistry<Id extends string> {
 	async run(id: Id): Promise<void> {
 		if (!this.isEnabled(id)) return;
 		const command = this.get(id);
-		try {
-			await command.run(this.#context);
-		} catch (error) {
-			const reason = error instanceof Error ? error.message : String(error);
-			this.#context.notices.error(`${command.title} failed. ${reason}`);
-		}
+		await this.#context.notices.guard(command.title, () => command.run(this.#context));
 	}
 
 	/** Returns whether the key press belongs to a Command, even a disabled one. */

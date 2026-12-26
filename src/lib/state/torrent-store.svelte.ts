@@ -1,9 +1,24 @@
 import { SvelteMap } from 'svelte/reactivity';
+import { rootPathOf } from '../domain/files';
+import { applyLabelEdit, type LabelEdit } from '../domain/labels';
 import { stateAfterStart, type Torrent, type TorrentId } from '../domain/torrent';
 import type { AddOptions, TorrentSource } from '../domain/torrent-source';
 import type { AddResult, Daemon, TorrentSync } from '../rpc/daemon';
 
-type TorrentDaemon = Pick<Daemon, 'getTorrents' | 'start' | 'stop' | 'add' | 'remove'>;
+type TorrentDaemon = Pick<
+	Daemon,
+	| 'getTorrents'
+	| 'getFiles'
+	| 'start'
+	| 'stop'
+	| 'verify'
+	| 'reannounce'
+	| 'setLabels'
+	| 'add'
+	| 'remove'
+	| 'move'
+	| 'rename'
+>;
 
 type Change = Partial<Torrent>;
 
@@ -15,7 +30,8 @@ export class TorrentStore {
 	readonly #daemon: TorrentDaemon;
 	/** Keyed so that a changed Torrent only touches what displays that Torrent. */
 	readonly #reported = new SvelteMap<TorrentId, Torrent>();
-	readonly #expected = new SvelteMap<TorrentId, Change>();
+	/** Oldest first. Later changes win over earlier ones. */
+	readonly #expected = new SvelteMap<TorrentId, readonly Change[]>();
 
 	readonly all: readonly Torrent[] = $derived(
 		[...this.#reported.values()].map((torrent) => this.#withExpected(torrent))
@@ -60,6 +76,55 @@ export class TorrentStore {
 		);
 	}
 
+	/** The labels of each Torrent change on their own: they need not have been the same before. */
+	editLabels(ids: readonly TorrentId[], edit: LabelEdit): Promise<void> {
+		// eslint-disable-next-line svelte/prefer-svelte-reactivity -- local, never observed
+		const groups = new Map<string, { ids: TorrentId[]; labels: string[] }>();
+		for (const id of ids) {
+			const torrent = this.get(id);
+			if (!torrent) continue;
+			const labels = applyLabelEdit(torrent.labels, edit);
+			const key = JSON.stringify(labels);
+			const group = groups.get(key);
+			if (group) group.ids.push(id);
+			else groups.set(key, { ids: [id], labels });
+		}
+		return this.#optimistically(
+			ids,
+			(torrent) => ({ labels: applyLabelEdit(torrent.labels, edit) }),
+			async () => {
+				for (const group of groups.values()) await this.#daemon.setLabels(group.ids, group.labels);
+			}
+		);
+	}
+
+	async verify(ids: readonly TorrentId[]): Promise<void> {
+		await this.#daemon.verify(ids);
+		this.#report(await this.#daemon.getTorrents(ids));
+	}
+
+	reannounce(ids: readonly TorrentId[]): Promise<void> {
+		return this.#daemon.reannounce(ids);
+	}
+
+	/** Not optimistic: a move can take long, and can fail. */
+	async move(
+		ids: readonly TorrentId[],
+		folder: string,
+		options: { moveFiles: boolean }
+	): Promise<void> {
+		await this.#daemon.move(ids, folder, options);
+		this.#report(await this.#daemon.getTorrents(ids));
+	}
+
+	/** Renames a file or folder of the Torrent, or without a path the Torrent as a whole. */
+	async rename(id: TorrentId, name: string, path?: string): Promise<void> {
+		const target = path ?? rootPathOf(await this.#daemon.getFiles(id));
+		if (target === null) throw new Error('Its file list has not arrived yet.');
+		await this.#daemon.rename(id, target, name);
+		this.#report(await this.#daemon.getTorrents([id]));
+	}
+
 	async add(source: TorrentSource, options: AddOptions): Promise<AddResult> {
 		const result = await this.#daemon.add(source, options);
 		this.#report(await this.#daemon.getTorrents([result.id]));
@@ -84,14 +149,17 @@ export class TorrentStore {
 			const torrent = this.get(id);
 			if (torrent) changes.set(id, change(torrent));
 		}
-		for (const [id, expected] of changes) this.#expected.set(id, expected);
+		for (const [id, expected] of changes) {
+			this.#expected.set(id, [...(this.#expected.get(id) ?? []), expected]);
+		}
 		try {
 			await request();
 			this.#report(await this.#daemon.getTorrents(ids));
 		} finally {
 			for (const [id, expected] of changes) {
-				// A newer request for the same Torrent may have replaced ours.
-				if (this.#expected.get(id) === expected) this.#expected.delete(id);
+				const others = this.#expected.get(id)?.filter((other) => other !== expected) ?? [];
+				if (others.length > 0) this.#expected.set(id, others);
+				else this.#expected.delete(id);
 			}
 		}
 	}
@@ -102,6 +170,6 @@ export class TorrentStore {
 
 	#withExpected(torrent: Torrent): Torrent {
 		const expected = this.#expected.get(torrent.id);
-		return expected ? { ...torrent, ...expected } : torrent;
+		return expected ? Object.assign({}, torrent, ...expected) : torrent;
 	}
 }

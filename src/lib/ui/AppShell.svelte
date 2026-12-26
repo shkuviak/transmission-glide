@@ -2,14 +2,20 @@
 	import AddDialog from './AddDialog.svelte';
 	import { getApp } from './app';
 	import ConnectionBanner from './ConnectionBanner.svelte';
+	import DetailPane from './DetailPane.svelte';
 	import DropTarget from './DropTarget.svelte';
 	import HelpDialog from './HelpDialog.svelte';
+	import LabelsDialog from './LabelsDialog.svelte';
+	import MoveDialog from './MoveDialog.svelte';
 	import NoticeList from './NoticeList.svelte';
+	import OptionsDialog from './OptionsDialog.svelte';
 	import PaletteDialog from './PaletteDialog.svelte';
 	import RemoveDialog from './RemoveDialog.svelte';
+	import RenameDialog from './RenameDialog.svelte';
 	import Sidebar from './Sidebar.svelte';
 	import Toolbar from './Toolbar.svelte';
 	import TorrentList from './TorrentList.svelte';
+	import TrackersDialog from './TrackersDialog.svelte';
 
 	const { dialogs, selection, view } = getApp();
 	const dialog = $derived(dialogs.current);
@@ -26,7 +32,7 @@
 
 <div class="flex h-dvh flex-col">
 	<ConnectionBanner />
-	<div class="flex min-h-0 flex-1">
+	<div class="relative flex min-h-0 flex-1">
 		{#if areFiltersOpen}
 			<button
 				type="button"
@@ -49,6 +55,7 @@
 			<Toolbar onopenfilters={() => (areFiltersOpen = true)} />
 			<TorrentList />
 		</main>
+		<DetailPane />
 	</div>
 	<NoticeList />
 	<DropTarget />
@@ -58,6 +65,16 @@
 	<AddDialog {dialog} />
 {:else if dialog?.kind === 'remove'}
 	<RemoveDialog {dialog} />
+{:else if dialog?.kind === 'labels'}
+	<LabelsDialog {dialog} />
+{:else if dialog?.kind === 'rename'}
+	<RenameDialog {dialog} />
+{:else if dialog?.kind === 'move'}
+	<MoveDialog {dialog} />
+{:else if dialog?.kind === 'options'}
+	<OptionsDialog {dialog} />
+{:else if dialog?.kind === 'trackers'}
+	<TrackersDialog {dialog} />
 {:else if dialog?.kind === 'palette'}
 	<PaletteDialog />
 {:else if dialog?.kind === 'help'}

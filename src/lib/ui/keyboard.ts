@@ -18,6 +18,8 @@ export function belongsToControl(event: KeyboardEvent): boolean {
 		// Only the palette is reachable while typing: Ctrl+A and friends edit text.
 		return !((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k');
 	}
+	// An open menu uses letters to jump to an item, and Escape to close.
+	if (event.target instanceof Element && event.target.closest('[role=menu]')) return true;
 	// Space and Enter press buttons, except in the list, where they act on the Torrent.
 	return (
 		(event.key === ' ' || event.key === 'Enter') &&

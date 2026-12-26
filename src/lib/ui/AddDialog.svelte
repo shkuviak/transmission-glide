@@ -6,16 +6,17 @@
 	import { AddForm } from '../state/add-form.svelte';
 	import type { Dialog as OpenDialog } from '../state/dialogs.svelte';
 	import { getApp } from './app';
+	import FolderField from './FolderField.svelte';
 	import { Button } from './kit/button';
 	import * as Dialog from './kit/dialog';
 	import { Input } from './kit/input';
 	import { Switch } from './kit/switch';
 	import { Textarea } from './kit/textarea';
 	import { plural } from './names';
+	import PrioritySelect from './PrioritySelect.svelte';
 
 	let { dialog }: { dialog: Extract<OpenDialog, { kind: 'add' }> } = $props();
-	const { connection, daemonStatus, dialogs, getFreeSpace, notices, preferences, torrents, view } =
-		getApp();
+	const { connection, daemonStatus, dialogs, notices, preferences, torrents, view } = getApp();
 
 	const form = new AddForm(torrents, {
 		links: '',
@@ -29,30 +30,6 @@
 			if (links) form.links = [form.links.trim(), links].filter(Boolean).join('\n');
 			void form.addFiles(files);
 		});
-	});
-
-	const folders = $derived([
-		...new Set([
-			...preferences.recentFolders,
-			...(daemonStatus.info ? [daemonStatus.info.downloadFolder] : []),
-			...view.choices.folders.map((choice) => choice.value)
-		])
-	]);
-
-	let freeSpace = $state<number | null>(null);
-	$effect(() => {
-		const folder = form.folder.trim();
-		freeSpace = null;
-		if (!folder.startsWith('/')) return;
-		let isLatest = true;
-		const timer = setTimeout(async () => {
-			const bytes = await getFreeSpace(folder);
-			if (isLatest) freeSpace = bytes;
-		}, 300);
-		return () => {
-			isLatest = false;
-			clearTimeout(timer);
-		};
 	});
 
 	async function submit(event: SubmitEvent) {
@@ -130,22 +107,7 @@
 				<input type="file" accept=".torrent" multiple class="sr-only" onchange={chooseFiles} />
 			</label>
 
-			<label class="grid gap-1.5">
-				<span class="flex justify-between text-muted-foreground">
-					Folder
-					{#if freeSpace !== null}<span>{formatSize(freeSpace)} free</span>{/if}
-				</span>
-				<Input
-					bind:value={form.folder}
-					list="folders"
-					required
-					pattern="/.*"
-					title="An absolute path, starting with /"
-				/>
-				<datalist id="folders">
-					{#each folders as folder (folder)}<option value={folder}></option>{/each}
-				</datalist>
-			</label>
+			<FolderField bind:value={form.folder} />
 
 			<div class="grid gap-4 sm:grid-cols-2">
 				<label class="grid gap-1.5">
@@ -155,17 +117,7 @@
 						{#each view.choices.labels as { value } (value)}<option {value}></option>{/each}
 					</datalist>
 				</label>
-				<label class="grid gap-1.5">
-					<span class="text-muted-foreground">Priority</span>
-					<select
-						bind:value={form.priority}
-						class="h-8 rounded-lg border bg-popover px-2 outline-none focus-visible:ring-3 focus-visible:ring-ring"
-					>
-						<option value="high">High</option>
-						<option value="normal">Normal</option>
-						<option value="low">Low</option>
-					</select>
-				</label>
+				<PrioritySelect bind:value={form.priority} />
 			</div>
 
 			<label class="flex items-center justify-between">

@@ -1,12 +1,13 @@
+import { parseLabels } from '../domain/labels';
 import { readMetainfo, type Metainfo } from '../domain/metainfo';
 import {
 	isTorrentLink,
 	linkName,
 	splitLinks,
 	type AddOptions,
-	type Priority,
 	type TorrentSource
 } from '../domain/torrent-source';
+import type { Priority } from '../domain/priority';
 import type { TorrentStore } from './torrent-store.svelte';
 
 /** A `.torrent` file waiting to be added, with the choice of what to download. */
@@ -85,10 +86,7 @@ export class AddForm {
 		this.isSubmitting = true;
 		const options: AddOptions = {
 			folder: this.folder.trim(),
-			labels: this.labels
-				.split(',')
-				.map((label) => label.trim())
-				.filter(Boolean),
+			labels: parseLabels(this.labels),
 			priority: this.priority,
 			start: this.start
 		};

@@ -34,3 +34,24 @@ export function formatTimeLeft(seconds: number): string {
 	if (hours < 24) return `${hours} h ${minutes % 60} min left`;
 	return `${Math.floor(hours / 24)} d ${hours % 24} h left`;
 }
+
+/** The largest unit only: "3 min", "2 h", "5 d". */
+function formatSpan(seconds: number): string {
+	if (seconds < 60) return `${Math.round(seconds)} s`;
+	if (seconds < 3600) return `${Math.round(seconds / 60)} min`;
+	if (seconds < 86_400) return `${Math.round(seconds / 3600)} h`;
+	return `${Math.round(seconds / 86_400)} d`;
+}
+
+/** "in 5 min" or "3 h ago". Clocks differ a little, so anything very close is "now". */
+export function formatWhen(date: Date, now: Date = new Date()): string {
+	const seconds = (date.getTime() - now.getTime()) / 1000;
+	if (Math.abs(seconds) < 5) return 'now';
+	return seconds > 0 ? `in ${formatSpan(seconds)}` : `${formatSpan(-seconds)} ago`;
+}
+
+const dateFormat = new Intl.DateTimeFormat('en-GB', { dateStyle: 'medium', timeStyle: 'short' });
+
+export function formatDate(date: Date): string {
+	return dateFormat.format(date);
+}

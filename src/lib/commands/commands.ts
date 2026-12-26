@@ -13,6 +13,12 @@ const forTargets =
 	({ connection, selection }: CommandContext) =>
 		connection.isOnline && selection.targets.some(condition);
 
+/** For what makes sense for a single Torrent only. */
+const forOneTarget =
+	(condition: (torrent: Torrent) => boolean = () => true) =>
+	(context: CommandContext) =>
+		context.selection.targets.length === 1 && forTargets(condition)(context);
+
 /** Every user action, once. Buttons, menus, shortcuts and the palette all read from here. */
 export const commands = {
 	'torrent.toggle': {
@@ -38,6 +44,75 @@ export const commands = {
 		scope: 'torrent',
 		isEnabled: forTargets(isRunning),
 		run: ({ torrents, selection }) => torrents.stop(ids(selection.targets.filter(isRunning)))
+	},
+	'torrent.editLabels': {
+		title: 'Edit labels',
+		shortcuts: ['l'],
+		scope: 'torrent',
+		isEnabled: forTargets(),
+		run: ({ dialogs, selection: { targets } }) =>
+			dialogs.open({ kind: 'labels', torrents: targets })
+	},
+	'torrent.rename': {
+		title: 'Rename',
+		shortcuts: ['r', 'F2'],
+		scope: 'torrent',
+		// The Daemon renames files, so it needs to know them first.
+		isEnabled: forOneTarget((torrent) => torrent.hasMetadata),
+		run({ dialogs, selection: { targets } }) {
+			const [torrent] = targets;
+			if (torrent) dialogs.open({ kind: 'rename', torrent, path: null, name: torrent.name });
+		}
+	},
+	'torrent.move': {
+		title: 'Move to another folder',
+		shortcuts: ['m'],
+		scope: 'torrent',
+		isEnabled: forTargets(),
+		run: ({ dialogs, selection: { targets } }) => dialogs.open({ kind: 'move', torrents: targets })
+	},
+	'torrent.options': {
+		title: 'Limits and priority',
+		shortcuts: ['o'],
+		scope: 'torrent',
+		isEnabled: forTargets(),
+		run: ({ dialogs, selection: { targets } }) =>
+			dialogs.open({ kind: 'options', torrents: targets })
+	},
+	'torrent.editTrackers': {
+		title: 'Edit trackers',
+		scope: 'torrent',
+		isEnabled: forOneTarget(),
+		run({ dialogs, selection: { targets } }) {
+			const [torrent] = targets;
+			if (torrent) dialogs.open({ kind: 'trackers', torrent });
+		}
+	},
+	'torrent.reannounce': {
+		title: 'Ask trackers for more peers',
+		scope: 'torrent',
+		isEnabled: forTargets(isRunning),
+		async run({ torrents, notices, selection: { targets } }) {
+			await torrents.reannounce(ids(targets.filter(isRunning)));
+			notices.info('Asked the trackers for more peers');
+		}
+	},
+	'torrent.verify': {
+		title: 'Verify files on disk',
+		scope: 'torrent',
+		isEnabled: forTargets((torrent) => torrent.hasMetadata),
+		run: ({ torrents, selection: { targets } }) =>
+			torrents.verify(ids(targets.filter((torrent) => torrent.hasMetadata)))
+	},
+	'torrent.copyMagnet': {
+		title: 'Copy magnet link',
+		scope: 'torrent',
+		isEnabled: forTargets(),
+		async run({ daemon, clipboard, notices, selection: { targets } }) {
+			const links = await daemon.getMagnetLinks(ids(targets));
+			await clipboard.copy(links.join('\n'));
+			notices.info(links.length === 1 ? 'Copied the magnet link' : `Copied ${links.length} links`);
+		}
 	},
 	'torrent.remove': {
 		title: 'Remove',
@@ -118,11 +193,23 @@ export const commands = {
 		scope: 'list',
 		run: ({ selection }) => selection.selectAll()
 	},
-	'list.clearSelection': {
-		title: 'Clear selection',
+	'list.back': {
+		title: 'Clear selection, or close details',
 		shortcuts: ['Escape'],
 		scope: 'list',
-		run: ({ selection }) => selection.clear()
+		run({ selection, details }) {
+			const showsDetails = details.isOpen && selection.current !== null;
+			if (showsDetails && selection.selected.length === 0) details.isOpen = false;
+			else selection.clear();
+		}
+	},
+	'details.toggle': {
+		title: 'Show or hide details',
+		shortcuts: ['Enter'],
+		scope: 'app',
+		run({ details }) {
+			details.isOpen = !details.isOpen;
+		}
 	},
 	'view.toggleCompact': {
 		title: 'Compact rows on or off',

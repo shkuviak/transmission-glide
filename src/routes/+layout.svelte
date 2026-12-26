@@ -8,7 +8,14 @@
 
 	let { children }: LayoutProps = $props();
 
-	const app = setApp(createApp(rpcUrlFor(location.pathname), browserStorage()));
+	const app = setApp(
+		createApp({
+			rpcUrl: rpcUrlFor(location.pathname),
+			storage: browserStorage(),
+			// Only where it does not cover the list.
+			showDetails: matchMedia('(width >= 70rem)').matches
+		})
+	);
 
 	onMount(() => app.connection.start());
 

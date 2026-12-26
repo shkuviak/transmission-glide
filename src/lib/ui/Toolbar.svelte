@@ -1,6 +1,7 @@
 <script lang="ts">
 	import Command from '@lucide/svelte/icons/command';
 	import ListFilter from '@lucide/svelte/icons/list-filter';
+	import PanelRight from '@lucide/svelte/icons/panel-right';
 	import Pause from '@lucide/svelte/icons/pause';
 	import Play from '@lucide/svelte/icons/play';
 	import Plus from '@lucide/svelte/icons/plus';
@@ -16,7 +17,7 @@
 	import SortSelect from './SortSelect.svelte';
 
 	let { onopenfilters }: { onopenfilters: () => void } = $props();
-	const { commands, selection, view } = getApp();
+	const { selection, view } = getApp();
 
 	const isNarrow = new MediaQuery('width < 48rem');
 
@@ -42,9 +43,7 @@
 				icon={Trash}
 				class="text-destructive hover:text-destructive"
 			/>
-			<Button size="lg" variant="secondary" onclick={() => commands.run('list.clearSelection')}>
-				Done
-			</Button>
+			<Button size="lg" variant="secondary" onclick={() => selection.clear()}>Done</Button>
 		{:else}
 			<Button
 				variant="ghost"
@@ -58,6 +57,7 @@
 			<h1 class="min-w-0 flex-1 truncate text-lg font-semibold tracking-tight" {title}>{title}</h1>
 			{#if !isNarrow.current}<SortSelect />{/if}
 			<CommandButton command="view.toggleCompact" icon={Rows} class="max-md:hidden" />
+			<CommandButton command="details.toggle" icon={PanelRight} class="max-[70rem]:hidden" />
 			<CommandButton command="palette.open" icon={Command} />
 			<CommandButton command="torrents.add" icon={Plus} />
 			{#if !isNarrow.current}<div class="ml-1 w-56"><SearchField /></div>{/if}

@@ -9,6 +9,17 @@ export type Dialog =
 			/** Fixed when the dialog opens: what the user confirms is what happens. */
 			readonly torrents: readonly Torrent[];
 			readonly deleteFiles: boolean;
+	  }
+	| { readonly kind: 'labels'; readonly torrents: readonly Torrent[] }
+	| { readonly kind: 'move'; readonly torrents: readonly Torrent[] }
+	| { readonly kind: 'options'; readonly torrents: readonly Torrent[] }
+	| { readonly kind: 'trackers'; readonly torrent: Torrent }
+	| {
+			readonly kind: 'rename';
+			readonly torrent: Torrent;
+			/** The file or folder to rename, or null for the Torrent as a whole. */
+			readonly path: string | null;
+			readonly name: string;
 	  };
 
 /** The dialog on screen. There is never more than one. */

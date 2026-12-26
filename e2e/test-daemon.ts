@@ -34,8 +34,11 @@ export class TestDaemon {
 	}
 
 	/** Adds a stopped torrent whose data exists nowhere, so it never transfers anything. */
-	async addTorrent(name: string, options: Record<string, unknown> = {}): Promise<string> {
-		const metainfo = createMetainfo(name).toString('base64');
+	async addTorrent(
+		name: string,
+		{ files, ...options }: Record<string, unknown> & { files?: readonly string[] } = {}
+	): Promise<string> {
+		const metainfo = createMetainfo(name, files).toString('base64');
 		const result = await this.rpc('torrent-add', { metainfo, paused: true, ...options });
 		return (result['torrent-added'] as { hashString: string }).hashString;
 	}
@@ -46,9 +49,13 @@ export class TestDaemon {
 	}
 
 	/** The wire's status number: 0 is stopped, 4 is downloading. */
-	async statusOf(id: string): Promise<number | undefined> {
-		const { torrents } = await this.rpc('torrent-get', { ids: [id], fields: ['status'] });
-		return (torrents as { status: number }[])[0]?.status;
+	async statusOf(id: string): Promise<unknown> {
+		return (await this.fieldsOf(id, 'status')).status;
+	}
+
+	async fieldsOf(id: string, ...fields: string[]): Promise<Record<string, unknown>> {
+		const { torrents } = await this.rpc('torrent-get', { ids: [id], fields });
+		return (torrents as Record<string, unknown>[])[0] ?? {};
 	}
 
 	#post(method: string, args: Record<string, unknown>): Promise<Response> {
@@ -60,17 +67,25 @@ export class TestDaemon {
 	}
 }
 
-export function createMetainfo(name: string, size = 5_000_000): Buffer {
+/** A torrent of one 5 MB file, or of a folder with 1 MB files at the given paths. */
+export function createMetainfo(name: string, files?: readonly string[]): Buffer {
 	const pieceLength = 1 << 20;
+	const fileSize = files ? 1_000_000 : 5_000_000;
+	const size = fileSize * (files?.length ?? 1);
 	const pieces = Buffer.concat(
 		Array.from({ length: Math.ceil(size / pieceLength) }, () =>
 			createHash('sha1').update(randomBytes(8)).digest()
 		)
 	);
 	const text = (value: string) => `${Buffer.byteLength(value)}:${value}`;
+	const content = files
+		? `5:filesl${files
+				.map((path) => `d6:lengthi${fileSize}e4:pathl${path.split('/').map(text).join('')}ee`)
+				.join('')}e`
+		: `6:lengthi${fileSize}e`;
 	return Buffer.concat([
 		Buffer.from(
-			`d8:announce${text('http://127.0.0.1:1/announce')}4:infod6:lengthi${size}e` +
+			`d8:announce${text('http://127.0.0.1:1/announce')}4:infod${content}` +
 				`4:name${text(name)}12:piece lengthi${pieceLength}e6:pieces${pieces.length}:`
 		),
 		pieces,

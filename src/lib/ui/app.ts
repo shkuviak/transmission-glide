@@ -1,6 +1,7 @@
 import { createContext } from 'svelte';
 import { commands } from '../commands/commands';
 import { CommandRegistry } from '../commands/registry';
+import type { Daemon } from '../rpc/daemon';
 import { createLegacyDaemon } from '../rpc/legacy-daemon';
 import { createHttpTransport } from '../rpc/transport';
 import { Connection } from '../state/connection.svelte';
@@ -10,15 +11,34 @@ import { Notices } from '../state/notices.svelte';
 import { Preferences } from '../state/preferences.svelte';
 import { Selection } from '../state/selection.svelte';
 import { SpeedHistory } from '../state/speed-history.svelte';
+import { TorrentDetails } from '../state/torrent-details.svelte';
 import { TorrentStore } from '../state/torrent-store.svelte';
 import { TorrentView } from '../state/torrent-view.svelte';
+import { copyText } from './clipboard';
+
+type FormDaemon = Pick<
+	Daemon,
+	| 'getFreeSpace'
+	| 'getMagnetLinks'
+	| 'getOptions'
+	| 'setOptions'
+	| 'getTrackerList'
+	| 'setTrackerList'
+>;
 
 export type App = ReturnType<typeof createApp>;
 
 export const [getApp, setApp] = createContext<App>();
 
+interface AppOptions {
+	readonly rpcUrl: string;
+	readonly storage: Storage | null;
+	/** Whether the detail pane starts open. */
+	readonly showDetails: boolean;
+}
+
 /** Builds every layer and connects them. The only place that knows which parts are used. */
-export function createApp(rpcUrl: string, storage: Storage | null) {
+export function createApp({ rpcUrl, storage, showDetails }: AppOptions) {
 	const daemon = createLegacyDaemon(createHttpTransport({ url: rpcUrl }));
 	const torrents = new TorrentStore(daemon);
 	const daemonStatus = new DaemonStatus(daemon);
@@ -26,27 +46,32 @@ export function createApp(rpcUrl: string, storage: Storage | null) {
 	const preferences = new Preferences(storage);
 	const view = new TorrentView(torrents, preferences);
 	const selection = new Selection(view);
+	const details = new TorrentDetails(daemon);
+	details.isOpen = showDetails;
 	const connection = new Connection(async () => {
 		torrents.apply(await daemon.syncTorrents());
 		speeds.record(torrents.all);
 		void daemonStatus.refreshIfStale();
+		void details.refresh();
 	});
 	const parts = {
 		torrents,
 		view,
 		selection,
+		details,
 		connection,
 		preferences,
 		notices: new Notices(),
-		dialogs: new Dialogs()
+		dialogs: new Dialogs(),
+		/** For requests whose answer nobody keeps, such as filling in a form. */
+		daemon: daemon as FormDaemon,
+		clipboard: { copy: copyText }
 	};
 	return {
 		...parts,
 		speeds,
 		daemonStatus,
-		commands: new CommandRegistry(commands, parts),
-		/** Null when the folder does not exist or the Daemon does not say. */
-		getFreeSpace: (folder: string) => daemon.getFreeSpace(folder).catch(() => null)
+		commands: new CommandRegistry(commands, parts)
 	};
 }
 

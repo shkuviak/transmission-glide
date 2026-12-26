@@ -1,3 +1,5 @@
+import type { Priority } from './priority';
+
 /** Something the Daemon can turn into a Torrent. */
 export type TorrentSource =
 	| { readonly kind: 'link'; readonly url: string }
@@ -7,8 +9,6 @@ export type TorrentSource =
 			/** Positions of files not to download. */
 			readonly unwanted: readonly number[];
 	  };
-
-export type Priority = 'low' | 'normal' | 'high';
 
 export interface AddOptions {
 	readonly folder: string;

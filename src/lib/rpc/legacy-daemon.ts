@@ -1,8 +1,26 @@
 import type { TorrentId } from '../domain/torrent';
-import type { Priority } from '../domain/torrent-source';
 import { toBase64 } from './base64';
 import type { Daemon, TorrentSync } from './daemon';
 import { DaemonError } from './errors';
+import {
+	FACTS_FIELDS,
+	FILES_FIELDS,
+	OPTIONS_FIELDS,
+	PEERS_FIELDS,
+	toFacts,
+	toFiles,
+	toOptions,
+	toPeers,
+	toTrackers,
+	toWireOptions,
+	toWirePriority,
+	TRACKERS_FIELDS,
+	type WireFacts,
+	type WireFiles,
+	type WireOptions,
+	type WirePeers,
+	type WireTrackers
+} from './legacy-details';
 import { toTorrent, WIRE_FIELDS, type WireTorrent } from './legacy-torrent';
 import type { Transport } from './transport';
 
@@ -12,8 +30,6 @@ const DELTA_WINDOW_MS = 45_000;
 const FULL_SYNC_INTERVAL_MS = 5 * 60_000;
 /** The Daemon downloads a linked .torrent file before it answers. */
 const ADD_TIMEOUT_MS = 120_000;
-
-const PRIORITIES: Record<Priority, number> = { low: -1, normal: 0, high: 1 };
 
 /** Speaks the protocol of Transmission 4.0.x, which 4.1 deprecates (docs/adr/0002). */
 export function createLegacyDaemon(transport: Transport, now: () => number = Date.now): Daemon {
@@ -46,6 +62,36 @@ export function createLegacyDaemon(transport: Transport, now: () => number = Dat
 			rows: readTable(result.torrents),
 			removedIds: (result.removed ?? []) as number[]
 		};
+	}
+
+	async function getFields<Wire>(
+		ids: readonly TorrentId[],
+		fields: readonly (keyof Wire)[]
+	): Promise<Wire[]> {
+		if (ids.length === 0) return [];
+		const { torrents } = await call('torrent-get', { ids, fields });
+		if (!Array.isArray(torrents)) {
+			throw new DaemonError('protocol', 'The daemon sent an unexpected torrent list.');
+		}
+		return torrents as Wire[];
+	}
+
+	async function getFieldsOfOne<Wire>(
+		id: TorrentId,
+		fields: readonly (keyof Wire)[]
+	): Promise<Wire> {
+		const [wire] = await getFields<Wire>([id], fields);
+		if (!wire) throw new DaemonError('rejected', 'The daemon no longer has this torrent.');
+		return wire;
+	}
+
+	/** Leaving `ids` out means "every torrent", so an empty list must never reach the wire. */
+	async function callFor(
+		method: string,
+		ids: readonly TorrentId[],
+		args: Record<string, unknown> = {}
+	): Promise<void> {
+		if (ids.length > 0) await call(method, { ids, ...args });
 	}
 
 	async function fullSync(startedAt: number): Promise<TorrentSync> {
@@ -99,18 +145,55 @@ export function createLegacyDaemon(transport: Transport, now: () => number = Dat
 			return Number(result['size-bytes']);
 		},
 
-		// Leaving `ids` out means "every torrent", so an empty list must never reach the wire.
-		async start(ids) {
-			if (ids.length > 0) await call('torrent-start', { ids });
+		start: (ids) => callFor('torrent-start', ids),
+		stop: (ids) => callFor('torrent-stop', ids),
+		verify: (ids) => callFor('torrent-verify', ids),
+		reannounce: (ids) => callFor('torrent-reannounce', ids),
+		remove: (ids, { deleteFiles }) =>
+			callFor('torrent-remove', ids, { 'delete-local-data': deleteFiles }),
+		setLabels: (ids, labels) => callFor('torrent-set', ids, { labels }),
+		move: (ids, folder, { moveFiles }) =>
+			callFor('torrent-set-location', ids, { location: folder, move: moveFiles }),
+
+		async rename(id, path, name) {
+			try {
+				await call('torrent-rename-path', { ids: [id], path, name });
+			} catch (error) {
+				// The Daemon has one answer for every name it does not accept.
+				if (error instanceof DaemonError && error.message === 'Invalid argument') {
+					throw new DaemonError('rejected', 'This name is not possible or already in use.');
+				}
+				throw error;
+			}
 		},
 
-		async stop(ids) {
-			if (ids.length > 0) await call('torrent-stop', { ids });
+		getFacts: async (id) => toFacts(await getFieldsOfOne<WireFacts>(id, FACTS_FIELDS)),
+		getFiles: async (id) => toFiles(await getFieldsOfOne<WireFiles>(id, FILES_FIELDS)),
+		getPeers: async (id) => toPeers(await getFieldsOfOne<WirePeers>(id, PEERS_FIELDS)),
+		getTrackers: async (id) => toTrackers(await getFieldsOfOne<WireTrackers>(id, TRACKERS_FIELDS)),
+
+		async changeFiles(id, indexes, { wanted, priority }) {
+			// An empty list would mean "every file".
+			if (indexes.length === 0) return;
+			await call('torrent-set', {
+				ids: [id],
+				...(wanted !== undefined && { [wanted ? 'files-wanted' : 'files-unwanted']: indexes }),
+				...(priority !== undefined && { [`priority-${priority}`]: indexes })
+			});
 		},
 
-		async remove(ids, { deleteFiles }) {
-			if (ids.length === 0) return;
-			await call('torrent-remove', { ids, 'delete-local-data': deleteFiles });
+		async getTrackerList(id) {
+			const fields = ['trackerList'] as const;
+			return (await getFieldsOfOne<{ trackerList: string }>(id, fields)).trackerList;
+		},
+		setTrackerList: (id, list) => callFor('torrent-set', [id], { trackerList: list }),
+
+		getOptions: async (ids) => (await getFields<WireOptions>(ids, OPTIONS_FIELDS)).map(toOptions),
+		setOptions: (ids, change) => callFor('torrent-set', ids, { ...toWireOptions(change) }),
+
+		async getMagnetLinks(ids) {
+			const torrents = await getFields<{ magnetLink: string }>(ids, ['magnetLink']);
+			return torrents.map((torrent) => torrent.magnetLink);
 		},
 
 		async add(source, { folder, labels, priority, start }) {
@@ -119,10 +202,13 @@ export function createLegacyDaemon(transport: Transport, now: () => number = Dat
 				{
 					...(source.kind === 'link'
 						? { filename: source.url }
-						: { metainfo: toBase64(source.content), 'files-unwanted': source.unwanted }),
+						: {
+								metainfo: toBase64(source.content),
+								...(source.unwanted.length > 0 && { 'files-unwanted': source.unwanted })
+							}),
 					'download-dir': folder,
 					labels,
-					bandwidthPriority: PRIORITIES[priority],
+					bandwidthPriority: toWirePriority(priority),
 					paused: !start
 				},
 				{ timeoutMs: ADD_TIMEOUT_MS }

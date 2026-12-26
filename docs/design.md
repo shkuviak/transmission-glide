@@ -12,7 +12,8 @@ Chosen from three prototypes (branch `prototype/main-screen`): **A, three panes*
 
 - Sidebar: state filters (plus Active, Stalled, Error), labels, trackers, folders; speed graphs and free space at the bottom.
 - List: two-line rows with a progress ring that also starts and stops the Torrent, a compact option and a sort menu. Torrents with an Error are grouped first under "Needs attention".
-- Detail pane: Overview, Files, Peers, Trackers. Peers and trackers are polled only while their tab is open. Per-torrent limits sit in an Options sheet.
+- Detail pane: Overview, Files, Peers, Trackers. Peers and trackers are polled only while their tab is open. Per-torrent limits sit in an Options sheet. With several Torrents selected, the pane shows what they add up to.
+- Clicking a Torrent opens its details; `Esc` closes them. The pane starts open where there is room beside the list (1120 px).
 - Narrow screens: details overlay the list; on phones the sidebar slides in and details become a sheet.
 - iOS-inspired in type, spacing, grouped lists and motion. Translucency only on the sidebar, toolbar and palette. Light and dark follow the system.
 
@@ -21,10 +22,11 @@ Chosen from three prototypes (branch `prototype/main-screen`): **A, three panes*
 - **Filters**: one choice per group; groups and search combine with "and". Torrents hidden by a filter are deselected.
 - **Selection**: click, Shift, Ctrl/Cmd, `x`, select all, long-press on touch.
 - **Palette** (`Ctrl/Cmd+K`): Commands, Torrents, filters and labels, settings pages. Commands for the selection come first.
-- **Shortcuts**: `j`/`k` or arrows, `x`, `Space` start/stop, `Enter` details, `/` search, `a` add, `#` remove, `?` help. Not customisable.
+- **Shortcuts**: `j`/`k` or arrows, `x`, `Space` start/stop, `Enter` details, `/` search, `a` add, `l` labels, `r` rename, `m` move, `o` limits and priority, `#` remove, `?` help. Not customisable.
 - **Removal**: Remove and Delete with files are separate and always confirmed with a count; the second also shows total size.
 - **Adding**: one sheet for several files, magnets and URLs, also by drop or paste anywhere. Folder with recents and free space, labels, priority, start immediately. Files can be chosen before adding a `.torrent`. Duplicates are reported, not errors.
-- **Optimistic updates** for start, stop, priorities and labels, rolled back with a toast on failure. Never for Remove, Delete with files or moves.
+- **Optimistic updates** for start, stop, priorities and labels, rolled back with a toast on failure. Never for Remove, Delete with files, moves or renames.
+- **Editing several Torrents**: labels and options that differ are shown as such, and stay different unless changed.
 - **Settings**: everything the API can change, saved immediately with undo, except remote access and Daemon shutdown.
 - **Preferences** (theme, density, sort, recent folders) stay in the browser.
 - **Polling**: every 2 seconds while visible, slower when hidden, delta updates with periodic full refreshes. If the Daemon disappears, keep the last data dimmed under a "Reconnecting" banner with Commands disabled.

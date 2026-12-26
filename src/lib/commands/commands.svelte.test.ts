@@ -7,6 +7,7 @@ import { Notices } from '../state/notices.svelte';
 import { Preferences } from '../state/preferences.svelte';
 import { Dialogs } from '../state/dialogs.svelte';
 import { Selection } from '../state/selection.svelte';
+import { TorrentDetails } from '../state/torrent-details.svelte';
 import { TorrentStore } from '../state/torrent-store.svelte';
 import { TorrentView } from '../state/torrent-view.svelte';
 import { commands } from './commands';
@@ -30,7 +31,18 @@ async function setup(state: TorrentState = 'stopped') {
 		stop: vi.fn(async () => {}),
 		add: vi.fn(),
 		remove: vi.fn(async () => {}),
-		getTorrents: vi.fn(async () => [])
+		verify: vi.fn(async () => {}),
+		reannounce: vi.fn(async () => {}),
+		setLabels: vi.fn(async () => {}),
+		move: vi.fn(async () => {}),
+		rename: vi.fn(async () => {}),
+		getTorrents: vi.fn(async () => []),
+		getFacts: vi.fn(),
+		getFiles: vi.fn(),
+		changeFiles: vi.fn(),
+		getPeers: vi.fn(),
+		getTrackers: vi.fn(),
+		getMagnetLinks: vi.fn(async () => ['magnet:?a'])
 	};
 	const torrents = new TorrentStore(daemon);
 	torrents.apply({ kind: 'full', torrents: [aTorrent({ id: 'a', state })] });
@@ -48,7 +60,10 @@ async function setup(state: TorrentState = 'stopped') {
 		notices,
 		preferences,
 		view,
-		dialogs: new Dialogs()
+		dialogs: new Dialogs(),
+		details: new TorrentDetails(daemon),
+		daemon,
+		clipboard: { copy: vi.fn(async () => {}) }
 	};
 	return { daemon, context, registry: new CommandRegistry(commands, context) };
 }
@@ -89,6 +104,39 @@ describe('torrent commands', () => {
 		context.selection.current = null;
 		await registry.run('torrent.start');
 		expect(daemon.start).not.toHaveBeenCalled();
+	});
+});
+
+describe('details commands', () => {
+	it('steps back one thing at a time', async () => {
+		const { context, registry } = await setup();
+		context.details.isOpen = true;
+		context.selection.toggle('a');
+		await registry.run('list.back');
+		expect(context.selection.selected).toEqual([]);
+		expect(context.details.isOpen).toBe(true);
+		await registry.run('list.back');
+		expect(context.details.isOpen).toBe(false);
+		expect(context.selection.current).toBe('a');
+		await registry.run('list.back');
+		expect(context.selection.current).toBeNull();
+	});
+
+	it('renames one torrent at a time, once its files are known', async () => {
+		const { context, registry } = await setup();
+		expect(registry.isEnabled('torrent.rename')).toBe(true);
+		const b = aTorrent({ id: 'b', hasMetadata: false });
+		context.torrents.apply({ kind: 'delta', updated: [b], removed: [] });
+		context.selection.selectAll();
+		expect(registry.isEnabled('torrent.rename')).toBe(false);
+		context.selection.focus('b');
+		expect(registry.isEnabled('torrent.rename')).toBe(false);
+	});
+
+	it('copies the magnet link', async () => {
+		const { context, registry } = await setup();
+		await registry.run('torrent.copyMagnet');
+		expect(context.clipboard.copy).toHaveBeenCalledWith('magnet:?a');
 	});
 });
 

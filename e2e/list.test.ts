@@ -31,7 +31,7 @@ test('selects with mouse and keyboard, and acts on the selection', async ({ page
 	await page.keyboard.press('Escape');
 	await expect(heading(page)).toHaveText('All torrents');
 
-	await page.getByText('b.iso').click();
+	await rows(page).getByText('b.iso').click();
 	await page.keyboard.press('Shift+ArrowDown');
 	await page.keyboard.press('Shift+ArrowDown');
 	await expect(heading(page)).toHaveText('3 selected');
@@ -103,7 +103,8 @@ test('runs commands and finds torrents from the palette', async ({ page, daemon 
 test('keeps the page light with 2,000 torrents, errors first', async ({ page }) => {
 	await page.route('**/transmission/rpc', async (route) => {
 		const { method, arguments: args } = route.request().postDataJSON();
-		if (method !== 'torrent-get') return route.continue();
+		// Only the list; details are asked for in another format.
+		if (method !== 'torrent-get' || args.format !== 'table') return route.continue();
 		const value = (key: string, i: number) =>
 			({
 				id: i,

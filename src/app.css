@@ -16,6 +16,8 @@
 @custom-variant data-closed (&:where([data-state='closed']));
 @custom-variant data-checked (&:where([data-state='checked']));
 @custom-variant data-unchecked (&:where([data-state='unchecked']));
+@custom-variant data-active (&:where([data-state='active']));
+@custom-variant data-horizontal (&:where([data-orientation='horizontal']));
 @custom-variant data-selected (&:where([data-selected]));
 
 /* Each color is a light and dark pair; `color-scheme` picks one. */

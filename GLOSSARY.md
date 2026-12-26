@@ -12,6 +12,14 @@ _Avoid_: Server, backend, session
 One item the Daemon manages, identified by its info hash for as long as it exists.
 _Avoid_: Download, transfer, job
 
+**Wanted**:
+A file chosen for download. A Torrent is complete when all its Wanted files are.
+_Avoid_: Selected, enabled
+
+**Torrent options**:
+The limits and priority of one Torrent, which take precedence over the Daemon's settings.
+_Avoid_: Torrent settings, properties
+
 ### Torrent state
 
 **Stopped**:

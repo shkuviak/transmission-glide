@@ -21,7 +21,7 @@
 		height: number;
 	}
 	let { torrent, position, count, top, height }: Props = $props();
-	const { connection, preferences, selection, torrents } = getApp();
+	const { connection, details, notices, preferences, selection, torrents } = getApp();
 
 	const LONG_PRESS_MS = 450;
 
@@ -65,12 +65,18 @@
 		if (event.shiftKey) selection.extendTo(torrent.id);
 		else if (event.ctrlKey || event.metaKey) selection.toggleFromCurrent(torrent.id);
 		else if (isTouch && isSelecting) selection.toggle(torrent.id);
-		else selection.focus(torrent.id);
+		else {
+			selection.focus(torrent.id);
+			details.isOpen = true;
+		}
 	}
 
 	/** Acts on this Torrent alone, whatever is selected. */
 	function toggleRunning() {
-		void (torrent.state === 'stopped' ? torrents.start([torrent.id]) : torrents.stop([torrent.id]));
+		const isStopped = torrent.state === 'stopped';
+		void notices.guard(isStopped ? 'Start' : 'Stop', () =>
+			isStopped ? torrents.start([torrent.id]) : torrents.stop([torrent.id])
+		);
 	}
 </script>
 
