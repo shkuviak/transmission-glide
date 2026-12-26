@@ -1,3 +1,4 @@
+import type { IncomingMessage } from 'node:http';
 import type { ProxyOptions } from 'vite';
 
 /**
@@ -11,7 +12,24 @@ export function daemonProxy(daemonUrl: string): Record<string, ProxyOptions> {
 		'/transmission/rpc': {
 			target: origin,
 			changeOrigin: true,
-			rewrite: () => `${daemonPath}/rpc`
+			rewrite: () => `${daemonPath}/rpc`,
+			// False answers with 404 instead of forwarding.
+			bypass: (request) => (isFromOtherSite(request) ? false : undefined),
+			configure(proxy) {
+				// Daemons before 4.1.3 let every website read their answers (CVE-2026-116748).
+				proxy.on('proxyRes', ({ headers }) => {
+					delete headers['access-control-allow-origin'];
+					delete headers['access-control-expose-headers'];
+				});
+			}
 		}
 	};
+}
+
+/** Browsers name the calling site in every request that could change something. */
+function isFromOtherSite({ headers }: IncomingMessage): boolean {
+	const { origin, host } = headers;
+	if (origin === undefined) return false;
+	// "null", from a sandboxed frame for example, is not a URL.
+	return !URL.canParse(origin) || new URL(origin).host !== host;
 }

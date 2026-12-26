@@ -4,6 +4,7 @@ import tailwindcss from '@tailwindcss/vite';
 import { loadEnv } from 'vite';
 import { defineConfig } from 'vitest/config';
 import { daemonProxy } from './daemon-proxy.ts';
+import { denyFraming } from './deny-framing.ts';
 
 export default defineConfig(({ mode }) => {
 	const daemonUrl = process.env.DAEMON_URL ?? loadEnv(mode, process.cwd(), 'DAEMON_').DAEMON_URL;
@@ -12,6 +13,7 @@ export default defineConfig(({ mode }) => {
 
 	return {
 		plugins: [
+			denyFraming(),
 			tailwindcss(),
 			sveltekit({
 				compilerOptions: {

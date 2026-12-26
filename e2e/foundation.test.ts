@@ -67,3 +67,10 @@ test('remembers the theme and other preferences', async ({ page }) => {
 	expect(await theme()).toBe('dark');
 	await expect(page.getByRole('combobox', { name: 'Sort by' })).toHaveValue('name');
 });
+
+test('cannot be shown in a frame of another site', async ({ request, localServer }) => {
+	test.skip(!localServer, 'The daemon sends its own headers.');
+	const headers = (await request.get('')).headers();
+	expect(headers['x-frame-options']).toBe('DENY');
+	expect(headers['content-security-policy']).toBe("frame-ancestors 'none'");
+});
