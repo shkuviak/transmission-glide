@@ -12,10 +12,7 @@ Easy to read and fast to use, even with thousands of torrents.
 
 [Features](#features) · [Get started](#get-started) · [Shortcuts](#keyboard-shortcuts) · [Development](#development)
 
-<picture>
-	<source media="(prefers-color-scheme: dark)" srcset="docs/images/dark.png" />
-	<img src="docs/images/light.png" alt="The torrent list, with filters on the left and the files of one torrent on the right" />
-</picture>
+<img src="docs/images/screenshot.png" alt="The torrent list with the files of one torrent beside it, half in the light theme and half in the dark theme" />
 
 </div>
 
